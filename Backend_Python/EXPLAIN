@@ -1,0 +1,15 @@
+Backend Python Libraries
+$ pip install fastapi uvicorn python-multipart pillow
+
+- FastAPI – Python framework to build backend APIs.
+- Uvicorn – Server used to run the FastAPI application.
+- python-multipart – Handles file uploads (images).
+- Pillow – Python library to open, edit, and process images.
+
+Library	            ఉపయోగం
+-------             ---------
+FastAPI	            Backend API
+Uvicorn	            Server Run
+Pillow	            Image Processing
+Python Multipart	Image Upload
+

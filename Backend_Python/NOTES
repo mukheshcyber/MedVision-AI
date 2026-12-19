@@ -1,0 +1,25 @@
+[Change Folder]
+$ cd Backend_Python
+
+[Git Bash]
+----------
+Python Virtual Environment -> Activate
+$ source venv/Scripts/activate
+
+Run Backend Server
+$ python -m uvicorn main:app --reload
+http://127.0.0.1:8000
+
+
+
+[Windows PowerShell]
+--------------------
+[Change Folder]
+$ cd Backend_Python
+
+Python Virtual Environment -> Activate
+$ venv\Scripts\activate
+
+Run Backend Server
+$ uvicorn main:app --reload
+http://127.0.0.1:8000
