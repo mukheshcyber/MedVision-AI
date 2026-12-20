@@ -98,3 +98,59 @@ main h2 {
   margin-top: 20px;
   line-height: 1.6;
 }
+
+
+.card {
+  background: white;
+  padding: 25px;
+  margin: 25px 0;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #00000012;
+}
+
+.card h2 {
+  color: #12345a;
+  margin-bottom: 20px;
+}
+
+.card label {
+  display: block;
+  font-weight: bold;
+  margin-top: 18px;
+  margin-bottom: 8px;
+}
+
+.card input,
+.card textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccd6e0;
+  border-radius: 7px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.card textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.card button {
+  margin-top: 15px;
+}
+
+.warning {
+  background: #fff3cd;
+  color: #664d03;
+  padding: 15px;
+  border-radius: 7px;
+  line-height: 1.6;
+}
+
+.error {
+  color: #c62828;
+  background: #ffebee;
+  padding: 12px;
+  border-radius: 7px;
+}

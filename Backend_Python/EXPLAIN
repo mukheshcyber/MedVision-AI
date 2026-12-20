@@ -19,3 +19,7 @@ Scikit-image	    Used to process, enhance, and analyze medical images.
 NumPy	            Used for numerical calculations and array operations.
 SciPy	            Used for scientific calculations and image-processing functions.
 Pillow	            Used to open, read, resize, and convert images.
+google-genai	    Connects your application to Google Gemini AI.
+python-dotenv	    Stores and loads API keys from .env files.
+reportlab	        Generates PDF medical research reports.
+pydantic	        Validates API data and response structures.
