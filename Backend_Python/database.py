@@ -1,5 +1,5 @@
 
-from sqlalchemy import create_engine, Column, Integer, String, Text, ForeignKey
+from sqlalchemy import create_engine, Column, Integer, String, Text, ForeignKey, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 DATABASE_URL = "sqlite:///./medvision.db"
@@ -27,6 +27,7 @@ class Patient(Base):
     age = Column(Integer)
     gender = Column(String)
     phone = Column(String)
+    password_hash = Column(String)
 
     scans = relationship("Scan", back_populates="patient")
     reports = relationship("Report", back_populates="patient")
@@ -59,6 +60,11 @@ class Report(Base):
 
 
 Base.metadata.create_all(bind=engine)
+
+# create_all does not add columns to an existing SQLite database.
+if "password_hash" not in {column["name"] for column in inspect(engine).get_columns("patients")}:
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE patients ADD COLUMN password_hash VARCHAR"))
 
 
 def get_db():

@@ -4,7 +4,7 @@ import "./UI.css";
 
 const API = "http://127.0.0.1:8000";
 
-function UI() {
+function UI({ currentPatient }) {
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -27,7 +27,10 @@ function UI() {
         throw new Error("Unable to load patients");
       }
 
-      const data = await response.json();
+      const allPatients = await response.json();
+      const data = currentPatient
+        ? allPatients.filter(patient => patient.patient_id === currentPatient.patient_id)
+        : allPatients;
       setPatients(data);
 
       if (data.length === 0) {

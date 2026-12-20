@@ -16,6 +16,8 @@ from pdf_service import create_pdf
 
 import uuid
 import json
+import hashlib
+import hmac
 from datetime import date
 
 from fastapi import Depends
@@ -26,7 +28,7 @@ from database import (
 )
 
 from database_models import (
-    PatientCreate, ScanCreate
+    PatientCreate, PatientLogin, ScanCreate
 )
 
 from chat_models import ChatRequest
@@ -310,13 +312,18 @@ def register_patient(
     db: Session = Depends(get_db)
 ):
     patient_id = "MV-" + uuid.uuid4().hex[:8].upper()
+    salt = uuid.uuid4().hex
+    password_hash = salt + ":" + hashlib.pbkdf2_hmac(
+        "sha256", data.password.encode(), salt.encode(), 200_000
+    ).hex()
 
     patient = Patient(
         patient_id=patient_id,
         name=data.name,
         age=data.age,
         gender=data.gender,
-        phone=data.phone
+        phone=data.phone,
+        password_hash=password_hash
     )
 
     db.add(patient)
@@ -333,6 +340,21 @@ def register_patient(
             "phone": patient.phone
         }
     }
+
+
+@app.post("/api/patients/login")
+def login_patient(data: PatientLogin, db: Session = Depends(get_db)):
+    patient = db.query(Patient).filter(Patient.patient_id == data.patient_id).first()
+    if not patient or not patient.password_hash or ":" not in patient.password_hash:
+        raise HTTPException(status_code=401, detail="Patient ID or password is incorrect")
+    salt, expected = patient.password_hash.split(":", 1)
+    actual = hashlib.pbkdf2_hmac("sha256", data.password.encode(), salt.encode(), 200_000).hex()
+    if not hmac.compare_digest(actual, expected):
+        raise HTTPException(status_code=401, detail="Patient ID or password is incorrect")
+    return {"status": "Login successful", "patient": {
+        "patient_id": patient.patient_id, "name": patient.name, "age": patient.age,
+        "gender": patient.gender, "phone": patient.phone
+    }}
 
 
 @app.get("/api/patients")

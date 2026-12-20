@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 const API = "http://127.0.0.1:8000";
 
-function PatientDashboard() {
+function PatientDashboard({ patient: currentPatient, showRegistration = true }) {
   const [patients, setPatients] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [scans, setScans] = useState([]);
@@ -20,7 +20,9 @@ function PatientDashboard() {
   async function loadPatients() {
     const response = await fetch(`${API}/api/patients`);
     const data = await response.json();
-    setPatients(data);
+    setPatients(currentPatient
+      ? data.filter(patient => patient.patient_id === currentPatient.patient_id)
+      : data);
   }
 
   useEffect(() => {
@@ -95,51 +97,22 @@ function PatientDashboard() {
 
   return (
     <div className="card">
-      <h2>Patient Registration</h2>
-
-      <form onSubmit={registerPatient}>
-        <input
-          placeholder="Patient Name"
-          value={form.name}
-          onChange={e =>
-            setForm({ ...form, name: e.target.value })
-          }
-          required
-        />
-
-        <input
-          type="number"
-          placeholder="Age"
-          value={form.age}
-          onChange={e =>
-            setForm({ ...form, age: e.target.value })
-          }
-        />
-
-        <input
-          placeholder="Gender (optional)"
-          value={form.gender}
-          onChange={e =>
-            setForm({ ...form, gender: e.target.value })
-          }
-        />
-
-        <input
-          placeholder="Phone (optional)"
-          value={form.phone}
-          onChange={e =>
-            setForm({ ...form, phone: e.target.value })
-          }
-        />
-
-        <button type="submit">
-          Register Patient
-        </button>
-      </form>
-
-      {message && <p>{message}</p>}
-
-      <hr />
+      {showRegistration && <>
+        <h2>Patient Registration</h2>
+        <form onSubmit={registerPatient}>
+          <input placeholder="Patient Name" value={form.name}
+            onChange={e => setForm({ ...form, name: e.target.value })} required />
+          <input type="number" placeholder="Age" value={form.age}
+            onChange={e => setForm({ ...form, age: e.target.value })} />
+          <input placeholder="Gender (optional)" value={form.gender}
+            onChange={e => setForm({ ...form, gender: e.target.value })} />
+          <input placeholder="Phone (optional)" value={form.phone}
+            onChange={e => setForm({ ...form, phone: e.target.value })} />
+          <button type="submit">Register Patient</button>
+        </form>
+        {message && <p>{message}</p>}
+        <hr />
+      </>}
 
       <h2>Patient List</h2>
 

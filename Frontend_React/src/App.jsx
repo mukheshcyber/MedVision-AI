@@ -1,19 +1,26 @@
 import "./App.css";
+import PatientAuth from "./Component/PatientAuth";
 import UI from "./Component/UI";
 import PatientDashboard from "./Component/PatientDashboard";
 import ClinicalChat from "./Component/ClinicalChat";
 
 function App() {
   return (
-    <div>
-      <header>
-        <h1>Neural Nexus Team</h1>
-      </header>
-
-      <PatientDashboard />
-      <UI />
-      <ClinicalChat />
-    </div>
+    <PatientAuth>
+      {({ patient, logout }) => (
+        <div>
+          <header className="workspace-header">
+            <div>
+              <p>Signed in as {patient.name} · {patient.patient_id}</p>
+            </div>
+            <button onClick={logout}>Sign out</button>
+          </header>
+          <PatientDashboard patient={patient} showRegistration={false} />
+          <UI currentPatient={patient} />
+          <ClinicalChat />
+        </div>
+      )}
+    </PatientAuth>
   );
 }
 

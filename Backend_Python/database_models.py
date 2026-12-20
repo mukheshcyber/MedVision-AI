@@ -8,6 +8,12 @@ class PatientCreate(BaseModel):
     age: Optional[int] = Field(default=None, ge=0, le=120)
     gender: Optional[str] = Field(default=None, max_length=20)
     phone: Optional[str] = Field(default=None, max_length=20)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class PatientLogin(BaseModel):
+    patient_id: str = Field(min_length=1, max_length=32)
+    password: str = Field(min_length=8, max_length=128)
 
 
 class PatientResponse(BaseModel):

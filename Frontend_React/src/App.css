@@ -246,3 +246,46 @@ header h1 {
 .error {
   color: #d32f2f;
 }
+
+.auth-page {
+  min-height: 100vh;
+  background: #f2f6fb;
+}
+
+.auth-page header h1 { margin: 0; font-size: 25px; }
+.auth-card {
+  width: min(440px, calc(100% - 36px));
+  box-sizing: border-box;
+  margin: 42px auto;
+  padding: 28px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #17385a18;
+}
+.auth-card h2 { margin-top: 0; color: #12345a; }
+.auth-card form { display: grid; gap: 14px; }
+.auth-card label { display: grid; gap: 6px; font-weight: 600; }
+.auth-card input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #c7d1dc;
+  border-radius: 6px;
+  font: inherit;
+}
+.auth-card form button, .workspace-header button {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 6px;
+  color: white;
+  background: #1479d0;
+  cursor: pointer;
+}
+.auth-card form button:disabled { opacity: .65; }
+.auth-switch { margin-top: 14px; border: 0; padding: 5px 0; color: #1269ad; background: none; cursor: pointer; }
+.auth-message { overflow-wrap: anywhere; }
+.auth-note { margin: 20px 0 0; color: #687786; font-size: 13px; }
+.workspace-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.workspace-header h1 { margin: 0; }
+.workspace-header p { margin: 6px 0 0; }
+@media (max-width: 480px) { .workspace-header { align-items: flex-start; } .workspace-header h1 { font-size: 22px; } }
