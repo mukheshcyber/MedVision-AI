@@ -1,25 +1,86 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./UI.css";
 
-function UI() {
+const API = "http://127.0.0.1:8000";
 
+function UI() {
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
   const [draft, setDraft] = useState(null);
 
-  const [patientId, setPatientId] = useState("DEMO-001");
-  const [patientName, setPatientName] = useState("Demo Patient");
+  const [patients, setPatients] = useState([]);
+  const [patientId, setPatientId] = useState("");
+  const [patientName, setPatientName] = useState("");
   const [reviewerName, setReviewerName] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [scanSaveMessage, setScanSaveMessage] = useState("");
 
-  // Step 1: Analyze X-ray
+  // Load registered patients
+  const loadPatients = async () => {
+    try {
+      const response = await fetch(`${API}/api/patients`);
+
+      if (!response.ok) {
+        throw new Error("Unable to load patients");
+      }
+
+      const data = await response.json();
+      setPatients(data);
+
+      if (data.length === 0) {
+        setPatientId("");
+        setPatientName("");
+        return;
+      }
+
+      // Keep selected patient if still registered
+      const selected = data.find(
+        p => p.patient_id === patientId
+      );
+
+      if (selected) {
+        setPatientName(selected.name);
+      } else {
+        setPatientId(data[0].patient_id);
+        setPatientName(data[0].name);
+      }
+
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  useEffect(() => {
+    loadPatients();
+  }, []);
+
+  // Change selected patient
+  const handlePatientChange = (id) => {
+    setPatientId(id);
+
+    const selected = patients.find(
+      p => p.patient_id === id
+    );
+
+    setPatientName(selected ? selected.name : "");
+    setResult(null);
+    setDraft(null);
+    setScanSaveMessage("");
+    setError("");
+  };
+
+  // Step 1: Analyze X-ray and save scan history
   const uploadImage = async () => {
-
     if (!file) {
       setError("Please select an X-ray image");
+      return;
+    }
+
+    if (!patientId) {
+      setError("Please register and select a patient first");
       return;
     }
 
@@ -30,11 +91,12 @@ function UI() {
     setError("");
     setResult(null);
     setDraft(null);
+    setScanSaveMessage("");
 
     try {
-
+      // Analyze X-ray
       const response = await fetch(
-        "http://127.0.0.1:8000/api/analyze",
+        `${API}/api/analyze`,
         {
           method: "POST",
           body: formData
@@ -49,36 +111,57 @@ function UI() {
 
       setResult(data);
 
+      // Save scan in database
+      const saveResponse = await fetch(
+        `${API}/api/scans/save`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            patient_id: patientId,
+            scan_date: new Date().toISOString().slice(0, 10),
+            findings_scores: data.findings_scores
+          })
+        }
+      );
+
+      const saveData = await saveResponse.json();
+
+      if (!saveResponse.ok) {
+        throw new Error(
+          "Analysis completed, but scan history save failed: " +
+          (saveData.detail || "Unknown error")
+        );
+      }
+
+      setScanSaveMessage(
+        `Scan saved successfully! Scan ID: ${saveData.scan_id}`
+      );
+
     } catch (err) {
-
       setError(err.message);
-
     } finally {
-
       setLoading(false);
-
     }
   };
 
   // Step 2: Generate LLM report draft
   const generateDraft = async () => {
-
     if (!result) return;
 
     setLoading(true);
     setError("");
 
     try {
-
       const response = await fetch(
-        "http://127.0.0.1:8000/api/reports/draft",
+        `${API}/api/reports/draft`,
         {
           method: "POST",
-
           headers: {
             "Content-Type": "application/json"
           },
-
           body: JSON.stringify({
             patient_id: patientId,
             scan_date: new Date().toISOString().slice(0, 10),
@@ -90,7 +173,9 @@ function UI() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || "Draft generation failed");
+        throw new Error(
+          data.detail || "Draft generation failed"
+        );
       }
 
       const report = data.report;
@@ -103,19 +188,14 @@ function UI() {
       });
 
     } catch (err) {
-
       setError(err.message);
-
     } finally {
-
       setLoading(false);
-
     }
   };
 
   // Step 3: Download reviewed PDF
   const downloadPDF = async () => {
-
     if (!draft) return;
 
     if (!reviewerName.trim()) {
@@ -123,20 +203,22 @@ function UI() {
       return;
     }
 
+    if (!patientId) {
+      setError("Please select a patient");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
     try {
-
       const response = await fetch(
-        "http://127.0.0.1:8000/api/reports/pdf",
+        `${API}/api/reports/pdf`,
         {
           method: "POST",
-
           headers: {
             "Content-Type": "application/json"
           },
-
           body: JSON.stringify({
             title: draft.title,
             patient_id: patientId,
@@ -151,21 +233,16 @@ function UI() {
       );
 
       if (!response.ok) {
-
         const data = await response.json();
-
         throw new Error(
           data.detail || "PDF generation failed"
         );
-
       }
 
       const blob = await response.blob();
-
       const url = window.URL.createObjectURL(blob);
 
       const link = document.createElement("a");
-
       link.href = url;
       link.download = "MedVision_Report.pdf";
 
@@ -176,18 +253,13 @@ function UI() {
       window.URL.revokeObjectURL(url);
 
     } catch (err) {
-
       setError(err.message);
-
     } finally {
-
       setLoading(false);
-
     }
   };
 
   return (
-
     <div className="app">
 
       <header>
@@ -197,66 +269,91 @@ function UI() {
 
       <main>
 
+        {/* Patient Selection */}
         <section className="card">
+          <h2>Select Registered Patient</h2>
 
-          <h2>Patient Information (Demo)</h2>
+          <button
+            type="button"
+            onClick={loadPatients}
+            disabled={loading}
+          >
+            Refresh Patient List
+          </button>
 
-          <label>Patient ID</label>
+          <label>Patient</label>
 
-          <input
+          <select
             value={patientId}
-            onChange={(e) => setPatientId(e.target.value)}
-          />
+            onChange={(e) =>
+              handlePatientChange(e.target.value)
+            }
+          >
+            <option value="">Select Patient</option>
 
-          <label>Patient Name</label>
+            {patients.map(patient => (
+              <option
+                key={patient.patient_id}
+                value={patient.patient_id}
+              >
+                {patient.name} - {patient.patient_id}
+              </option>
+            ))}
+          </select>
 
-          <input
-            value={patientName}
-            onChange={(e) => setPatientName(e.target.value)}
-          />
+          <p>Patient ID: {patientId || "Not selected"}</p>
+          <p>Patient Name: {patientName || "Not selected"}</p>
 
+          {patients.length === 0 && (
+            <p className="warning">
+              No patients found. Register a patient first.
+            </p>
+          )}
         </section>
 
+        {/* X-ray Upload */}
         <section className="card">
-
           <h2>Step 1: Upload Chest X-Ray</h2>
 
           <input
             type="file"
             accept="image/png,image/jpeg"
             onChange={(e) => {
-              setFile(e.target.files[0]);
+              setFile(e.target.files[0] || null);
               setResult(null);
               setDraft(null);
               setError("");
+              setScanSaveMessage("");
             }}
           />
 
           <button
             onClick={uploadImage}
-            disabled={loading}
+            disabled={loading || !patientId}
           >
             {loading ? "Processing..." : "Analyze X-Ray"}
           </button>
 
+          {scanSaveMessage && (
+            <p className="success">
+              {scanSaveMessage}
+            </p>
+          )}
         </section>
 
+        {/* AI Results */}
         {result && (
-
           <section className="card">
-
             <h2>Step 2: AI Model Scores</h2>
 
             <p>{result.status}</p>
 
             {Object.entries(result.findings_scores).map(
               ([label, score]) => (
-
                 <div className="finding" key={label}>
                   <span>{label}</span>
                   <strong>{Number(score).toFixed(4)}</strong>
                 </div>
-
               )
             )}
 
@@ -271,15 +368,12 @@ function UI() {
             >
               Generate Report Draft
             </button>
-
           </section>
-
         )}
 
+        {/* LLM Report Draft */}
         {draft && (
-
           <section className="card">
-
             <h2>Step 3: LLM Report Draft</h2>
 
             <p className="warning">
@@ -288,7 +382,6 @@ function UI() {
             </p>
 
             <label>Report Title</label>
-
             <input
               value={draft.title}
               onChange={(e) =>
@@ -300,7 +393,6 @@ function UI() {
             />
 
             <label>Findings</label>
-
             <textarea
               rows="7"
               value={draft.findings}
@@ -313,7 +405,6 @@ function UI() {
             />
 
             <label>Impression</label>
-
             <textarea
               rows="4"
               value={draft.impression}
@@ -326,7 +417,6 @@ function UI() {
             />
 
             <label>Limitations</label>
-
             <textarea
               rows="3"
               value={draft.limitations}
@@ -339,7 +429,6 @@ function UI() {
             />
 
             <label>Reviewer Name</label>
-
             <input
               value={reviewerName}
               onChange={(e) =>
@@ -354,25 +443,16 @@ function UI() {
             >
               {loading ? "Generating PDF..." : "Download PDF Report"}
             </button>
-
           </section>
-
         )}
 
         {error && (
-
-          <p className="error">
-            {error}
-          </p>
-
+          <p className="error">{error}</p>
         )}
 
       </main>
-
     </div>
-
   );
-
 }
 
 export default UI;

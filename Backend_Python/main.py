@@ -9,11 +9,25 @@ from io import BytesIO
 from model_service import analyze_xray
 
 from fastapi.responses import StreamingResponse
-from starlette.concurrency import run_in_threadpool
 
 from report_models import ReportRequest, ReviewRequest
 from llm_service import generate_report
 from pdf_service import create_pdf
+
+import uuid
+import json
+from datetime import date
+
+from fastapi import Depends
+from sqlalchemy.orm import Session
+
+from database import (
+    get_db, Patient, Scan, Report
+)
+
+from database_models import (
+    PatientCreate, ScanCreate
+)
 
 app = FastAPI(title="MedVision AI API")
 
@@ -165,11 +179,72 @@ async def create_report_draft(data: ReportRequest):
             detail="Report generation failed"
         )
 
+
+# @app.post("/api/reports/pdf")
+# def download_report_pdf(report: ReviewRequest):
+
+#     try:
+
+#         if not report.reviewer_name.strip():
+#             raise HTTPException(
+#                 status_code=400,
+#                 detail="Reviewer name is required"
+#             )
+
+#         if not report.findings.strip():
+#             raise HTTPException(
+#                 status_code=400,
+#                 detail="Findings cannot be empty"
+#             )
+
+#         if not report.impression.strip():
+#             raise HTTPException(
+#                 status_code=400,
+#                 detail="Impression cannot be empty"
+#             )
+
+#         pdf_buffer = create_pdf(report)
+
+#         return StreamingResponse(
+#             pdf_buffer,
+#             media_type="application/pdf",
+#             headers={
+#                 "Content-Disposition":
+#                 "attachment; filename=MedVision_Report.pdf"
+#             }
+#         )
+
+#     except HTTPException:
+#         raise
+
+#     except Exception as error:
+
+#         print("PDF Error:", str(error))
+
+#         raise HTTPException(
+#             status_code=500,
+#             detail="PDF generation failed"
+#         )
+
+
 @app.post("/api/reports/pdf")
-def download_report_pdf(report: ReviewRequest):
-
+def download_report_pdf(
+    report: ReviewRequest,
+    db: Session = Depends(get_db)
+):
     try:
+        # Check whether patient exists
+        patient = db.query(Patient).filter(
+            Patient.patient_id == report.patient_id
+        ).first()
 
+        if not patient:
+            raise HTTPException(
+                status_code=404,
+                detail="Patient not found"
+            )
+
+        # Validate report
         if not report.reviewer_name.strip():
             raise HTTPException(
                 status_code=400,
@@ -188,7 +263,22 @@ def download_report_pdf(report: ReviewRequest):
                 detail="Impression cannot be empty"
             )
 
+        # Generate PDF first
         pdf_buffer = create_pdf(report)
+
+        # Save reviewed report in database
+        saved_report = Report(
+            patient_id=report.patient_id,
+            scan_date=report.scan_date,
+            title=report.title,
+            findings=report.findings,
+            impression=report.impression,
+            limitations=report.limitations,
+            reviewer_name=report.reviewer_name
+        )
+
+        db.add(saved_report)
+        db.commit()
 
         return StreamingResponse(
             pdf_buffer,
@@ -203,10 +293,133 @@ def download_report_pdf(report: ReviewRequest):
         raise
 
     except Exception as error:
-
+        db.rollback()
         print("PDF Error:", str(error))
 
         raise HTTPException(
             status_code=500,
             detail="PDF generation failed"
         )
+
+@app.post("/api/patients/register")
+def register_patient(
+    data: PatientCreate,
+    db: Session = Depends(get_db)
+):
+    patient_id = "MV-" + uuid.uuid4().hex[:8].upper()
+
+    patient = Patient(
+        patient_id=patient_id,
+        name=data.name,
+        age=data.age,
+        gender=data.gender,
+        phone=data.phone
+    )
+
+    db.add(patient)
+    db.commit()
+    db.refresh(patient)
+
+    return {
+        "status": "Patient registered successfully",
+        "patient": {
+            "patient_id": patient.patient_id,
+            "name": patient.name,
+            "age": patient.age,
+            "gender": patient.gender,
+            "phone": patient.phone
+        }
+    }
+
+
+@app.get("/api/patients")
+def get_patients(db: Session = Depends(get_db)):
+
+    patients = db.query(Patient).order_by(
+        Patient.id.desc()
+    ).all()
+
+    return [
+        {
+            "patient_id": p.patient_id,
+            "name": p.name,
+            "age": p.age,
+            "gender": p.gender,
+            "phone": p.phone
+        }
+        for p in patients
+    ]
+
+@app.post("/api/scans/save")
+def save_scan(
+    data: ScanCreate,
+    db: Session = Depends(get_db)
+):
+    patient = db.query(Patient).filter(
+        Patient.patient_id == data.patient_id
+    ).first()
+
+    if not patient:
+        raise HTTPException(
+            status_code=404,
+            detail="Patient not found"
+        )
+
+    scan = Scan(
+        patient_id=data.patient_id,
+        scan_date=data.scan_date,
+        findings_scores=json.dumps(data.findings_scores)
+    )
+
+    db.add(scan)
+    db.commit()
+    db.refresh(scan)
+
+    return {
+        "status": "Scan history saved",
+        "scan_id": scan.id,
+        "patient_id": scan.patient_id
+    }
+
+
+@app.get("/api/patients/{patient_id}/scans")
+def get_scan_history(
+    patient_id: str,
+    db: Session = Depends(get_db)
+):
+    scans = db.query(Scan).filter(
+        Scan.patient_id == patient_id
+    ).order_by(Scan.id.desc()).all()
+
+    return [
+        {
+            "scan_id": s.id,
+            "scan_date": s.scan_date,
+            "findings_scores": json.loads(s.findings_scores)
+        }
+        for s in scans
+    ]
+
+
+@app.get("/api/patients/{patient_id}/reports")
+def get_previous_reports(
+    patient_id: str,
+    db: Session = Depends(get_db)
+):
+    reports = db.query(Report).filter(
+        Report.patient_id == patient_id
+    ).order_by(Report.id.desc()).all()
+
+    return [
+        {
+            "id": r.id,
+            "patient_id": r.patient_id,
+            "scan_date": r.scan_date,
+            "title": r.title,
+            "findings": r.findings,
+            "impression": r.impression,
+            "limitations": r.limitations,
+            "reviewer_name": r.reviewer_name
+        }
+        for r in reports
+    ]

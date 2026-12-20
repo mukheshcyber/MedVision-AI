@@ -154,3 +154,9 @@ main h2 {
   padding: 12px;
   border-radius: 7px;
 }
+
+.success {
+  color: green;
+  font-weight: bold;
+  margin-top: 12px;
+}
