@@ -12,4 +12,10 @@ FastAPI	            Backend API
 Uvicorn	            Server Run
 Pillow	            Image Processing
 Python Multipart	Image Upload
-
+PyTorch	            Used to build, train, and run AI deep-learning models.
+Torchvision	        Used for image processing and computer vision tasks.
+TorchXRayVision	    Provides pre-trained AI models for analyzing chest X-ray images.
+Scikit-image	    Used to process, enhance, and analyze medical images.
+NumPy	            Used for numerical calculations and array operations.
+SciPy	            Used for scientific calculations and image-processing functions.
+Pillow	            Used to open, read, resize, and convert images.

@@ -4,7 +4,7 @@ $ cd Backend_Python
 [Git Bash]
 ----------
 Python Virtual Environment -> Activate
-$ source venv/Scripts/activate
+$ source venv314/Scripts/activate
 
 Run Backend Server
 $ python -m uvicorn main:app --reload
@@ -18,7 +18,7 @@ http://127.0.0.1:8000
 $ cd Backend_Python
 
 Python Virtual Environment -> Activate
-$ venv\Scripts\activate
+$ venv314\Scripts\activate
 
 Run Backend Server
 $ uvicorn main:app --reload

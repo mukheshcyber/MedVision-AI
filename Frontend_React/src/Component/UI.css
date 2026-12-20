@@ -70,3 +70,31 @@ main h2 {
   font-weight: 600;
   margin: 0 0 8px;
 }
+
+
+.finding {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+  margin: 8px 0;
+  background: #edf3fa;
+  border-radius: 7px;
+}
+
+.finding strong {
+  color: #1765b3;
+}
+
+.error {
+  color: #c62828;
+  margin-top: 15px;
+}
+
+.warning {
+  background: #fff3cd;
+  color: #664d03;
+  padding: 15px;
+  border-radius: 8px;
+  margin-top: 20px;
+  line-height: 1.6;
+}
