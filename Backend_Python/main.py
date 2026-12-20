@@ -29,6 +29,9 @@ from database_models import (
     PatientCreate, ScanCreate
 )
 
+from chat_models import ChatRequest
+from chat_service import normal_chat, report_chat
+
 app = FastAPI(title="MedVision AI API")
 
 app.add_middleware(
@@ -423,3 +426,50 @@ def get_previous_reports(
         }
         for r in reports
     ]
+
+@app.post("/api/chat/ask")
+async def clinical_chat(
+    data: ChatRequest,
+    db: Session = Depends(get_db)
+):
+    try:
+        if data.report_id is None:
+            result = await run_in_threadpool(
+                normal_chat,
+                data.message,
+                data.history
+            )
+        else:
+            report = db.query(Report).filter(
+                Report.id == data.report_id
+            ).first()
+
+            if not report:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Report not found"
+                )
+
+            result = await run_in_threadpool(
+                report_chat,
+                report,
+                data.message,
+                data.history
+            )
+
+        return {
+            "status": "success",
+            "answer": str(result["answer"]),
+            "supported": result["supported"],
+            "evidence": result["evidence"]
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        print("Chat Error:", str(error))
+        raise HTTPException(
+            status_code=500,
+            detail="AI chat temporarily unavailable"
+        )

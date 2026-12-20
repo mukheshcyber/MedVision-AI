@@ -198,3 +198,51 @@ header h1 {
   font-weight: bold;
   margin: 20px 0;
 }
+
+
+.clinical-chat {
+  margin-top: 25px;
+}
+
+.clinical-chat input,
+.clinical-chat textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.clinical-chat button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.clinical-chat button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.chat-messages {
+  margin: 15px 0;
+}
+
+.chat-message {
+  padding: 15px;
+  margin: 12px 0;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  color: #9a6700;
+}
+
+.error {
+  color: #d32f2f;
+}
