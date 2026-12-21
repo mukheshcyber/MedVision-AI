@@ -102,10 +102,15 @@ function PatientDashboard({ patient: currentPatient, showRegistration = true }) 
         <form onSubmit={registerPatient}>
           <input placeholder="Patient Name" value={form.name}
             onChange={e => setForm({ ...form, name: e.target.value })} required />
-          <input type="number" placeholder="Age" value={form.age}
+          <input required type="number" min="0" max="120" placeholder="Age" value={form.age}
             onChange={e => setForm({ ...form, age: e.target.value })} />
-          <input placeholder="Gender (optional)" value={form.gender}
-            onChange={e => setForm({ ...form, gender: e.target.value })} />
+          <select required value={form.gender}
+            onChange={e => setForm({ ...form, gender: e.target.value })}>
+            <option value="">Select gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
           <input placeholder="Phone (optional)" value={form.phone}
             onChange={e => setForm({ ...form, phone: e.target.value })} />
           <button type="submit">Register Patient</button>

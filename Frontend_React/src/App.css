@@ -392,7 +392,8 @@
 .auth-page header { background: rgba(3, 22, 40, .92); border-color: #08c9e9; }
 .auth-card { color: #e6f5ff; background: rgba(4, 25, 46, .95); border-color: rgba(45, 171, 230, .4); box-shadow: 0 18px 46px rgba(0, 5, 16, .5); }
 .auth-card h2 { color: #eff9ff; }
-.auth-card input { color: #e6f6ff; background: rgba(2, 15, 29, .84); border-color: rgba(68, 158, 208, .42); }
+.auth-card input, .auth-card select { color: #e6f6ff; background: rgba(2, 15, 29, .84); border: 1px solid rgba(68, 158, 208, .42); }
+.auth-card select { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 9px; color-scheme: dark; }
 .auth-switch, .disease-info a { color: #54dafa; }
 .auth-note { color: #a9c3d5; }
 @media (max-width: 700px) {

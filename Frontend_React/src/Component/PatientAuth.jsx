@@ -130,14 +130,19 @@ function PatientAuth({ children }) {
                 onChange={event => update("name", event.target.value)} />
             </label>
             <label>
-              Age (optional)
-              <input type="number" min="0" max="120" value={form.age}
+              Age
+              <input required type="number" min="0" max="120" value={form.age}
                 onChange={event => update("age", event.target.value)} />
             </label>
             <label>
-              Gender (optional)
-              <input value={form.gender}
-                onChange={event => update("gender", event.target.value)} />
+              Gender
+              <select required value={form.gender}
+                onChange={event => update("gender", event.target.value)}>
+                <option value="">Select gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
             </label>
             <label>
               Phone (optional)
