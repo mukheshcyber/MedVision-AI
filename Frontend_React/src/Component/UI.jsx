@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import "./UI.css";
 import ThermalXrayPreview from "./ThermalXrayPreview";
+import ReferenceComparison from "./ReferenceComparison";
+import ExplainabilityGallery from "./ExplainabilityGallery";
 
 const API = "http://127.0.0.1:8000";
 
@@ -306,10 +308,10 @@ function UI({ currentPatient }) {
         throw new Error(data.detail || "Analysis failed");
       }
 
-      setResult(data);
       const topFinding = Object.entries(data.findings_scores)
         .sort((a, b) => Number(b[1]) - Number(a[1]))[0];
       setHeatmapLabel(topFinding?.[0] || "");
+      setResult(data);
 
       // Save scan in database
       const saveResponse = await fetch(
@@ -322,7 +324,8 @@ function UI({ currentPatient }) {
           body: JSON.stringify({
             patient_id: patientId,
             scan_date: new Date().toISOString().slice(0, 10),
-            findings_scores: data.findings_scores
+            findings_scores: data.findings_scores,
+            heatmaps: data.heatmaps || []
           })
         }
       );
@@ -336,6 +339,7 @@ function UI({ currentPatient }) {
         );
       }
 
+      setResult(current => ({ ...current, report_id: saveData.report_id || saveData.scan_id }));
       setScanSaveMessage("Scan saved successfully.");
 
     } catch (err) {
@@ -642,44 +646,6 @@ function UI({ currentPatient }) {
             </p>
           )}
 
-          {result && (
-            <section className="heatmap-workspace" aria-label="X-ray heat map">
-              <h3>{telugu ? "ఎక్స్-రే హీట్ మ్యాప్" : "X-ray heat maps"}</h3>
-              <p className="xray-preview-note">
-                {telugu ? "సూచనను ఎంచుకుని, ఈ ఎక్స్-రేలో మోడల్ దృష్టిని చూడండి." : "Choose an abnormality to view the model’s attention on this X-ray."}
-              </p>
-              <div className="heatmap-controls">
-                <label htmlFor="heatmap-finding">{telugu ? "సూచనను ఎంచుకోండి" : "Abnormality"}</label>
-                <select id="heatmap-finding" value={heatmapLabel} disabled={heatmapLoading}
-                  onChange={event => {
-                    setHeatmapLabel(event.target.value);
-                    setHeatmapUrl("");
-                  }}>
-                  <option value="">{telugu ? "ఎంచుకోండి" : "Select an abnormality"}</option>
-                  {heatmapFindings.map(label => (
-                    <option value={label} key={label}>{findingName(label)}</option>
-                  ))}
-                </select>
-                <button type="button" onClick={generateHeatmap} disabled={heatmapLoading || !heatmapLabel}>
-                  {heatmapLoading ? "Generating heat map..." : "Show heat map"}
-                </button>
-              </div>
-
-              {heatmapUrl && (
-                <figure className="heatmap-result">
-                  <figcaption>{telugu ? "మోడల్ దృష్టి చూపే సుమారు ప్రాంతం" : "Approximate model attention"}: {findingName(heatmapLabel)}</figcaption>
-                  <img src={heatmapUrl} alt={`X-ray heat map showing approximate model attention for ${heatmapLabel}`} />
-                  <p className="xray-preview-note">
-                    {telugu
-                      ? "రంగులు మోడల్ దృష్టి ప్రాంతాలను మాత్రమే సూచిస్తాయి; అవి వ్యాధి హద్దులు లేదా నిర్ధారణ కావు."
-                      : "Color indicates approximate model attention. It does not mark disease boundaries or confirm a diagnosis."}
-                  </p>
-                </figure>
-              )}
-              {heatmapError && <p className="error" role="alert">{heatmapError}</p>}
-              {heatmapLoading && <p className="heatmap-progress" role="status">Generating this heat map… You can generate or edit the report while it runs.</p>}
-            </section>
-          )}
         </section>
 
         {/* AI Results */}
@@ -708,6 +674,35 @@ function UI({ currentPatient }) {
                 </article>
               ))}
             </div>
+
+            <section className="possible-conditions" aria-labelledby="possible-conditions-title">
+              <h3 id="possible-conditions-title">Possible related diseases and conditions</h3>
+              <p className="disease-info-intro">
+                These are examples of conditions that may be associated with a finding. They are not diagnoses. Model scores are not disease probabilities or clinical normal ranges.
+              </p>
+              <p className="disease-info-intro">
+                {Object.keys(result.reference_cutoffs || {}).length > 0
+                  ? "Model reference cutoff: 0.5000. The published TorchXRayVision operating point is normalized to 0.5 for each supported label; this is a model comparison point, not a medical threshold."
+                  : "No validated reference cutoff is available for the active model checkpoint, so scores are shown without a cutoff comparison."}
+                {Object.keys(result.reference_cutoffs || {}).length > 0 && <> <a href="https://github.com/mlmed/torchxrayvision/blob/main/torchxrayvision/models.py" target="_blank" rel="noreferrer">View model reference</a></>}
+              </p>
+              <div className="possible-conditions-list">
+                {rankedFindings.map(([label, score]) => (
+                  <article key={label}>
+                    <div>
+                      <strong>{findingName(label)}</strong>
+                      <p>{relatedCondition[label] || "This finding can have several explanations and needs clinician review."}</p>
+                      <p className="score-comparison">
+                        {result.reference_cutoffs?.[label] !== undefined
+                          ? `Model cutoff: ${Number(result.reference_cutoffs[label]).toFixed(4)} · ${Number(score) >= Number(result.reference_cutoffs[label]) ? "At or above cutoff" : "Below cutoff"}`
+                          : "Model cutoff: unavailable"}
+                      </p>
+                    </div>
+                    <span>X-ray score: {Number(score).toFixed(4)}</span>
+                  </article>
+                ))}
+              </div>
+            </section>
 
             <details className="disease-info">
               <summary>{telugu ? "ఈ సూచనలు మరియు పరిస్థితుల గురించి" : "About these possible findings and conditions"}</summary>
@@ -754,6 +749,9 @@ function UI({ currentPatient }) {
             {draftGenerationNote && <p className="warning" role="status">{draftGenerationNote}</p>}
           </section>
         )}
+
+        {result && <ExplainabilityGallery heatmaps={result.heatmaps} file={file} reportId={result.report_id} />}
+        {result && <ReferenceComparison result={result} />}
 
         {savedDrafts.length > 0 && (
           <section className="card">

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 from io import BytesIO
+import base64
 
 # Load model only once
 MODEL = None
@@ -102,6 +103,17 @@ def analyze_xray(image_bytes):
     return results
 
 
+def get_reference_cutoffs():
+    """Return XRV published operating points only when using its pretrained weights.
+
+    XRV normalizes each published operating point to 0.5 in model output space.
+    Locally trained checkpoints do not inherit those calibration values.
+    """
+    if MODEL is not None and hasattr(MODEL, "op_threshs"):
+        return {label: 0.5 for label in MODEL.pathologies}
+    return {}
+
+
 def generate_xray_heatmap(image_bytes, pathology):
     """Create an exploratory Grad-CAM overlay for one model output label."""
     model = load_ai_model()
@@ -184,3 +196,135 @@ def generate_xray_heatmap(image_bytes, pathology):
     result.save(buffer, format="PNG", optimize=True)
     buffer.seek(0)
     return buffer
+
+
+def generate_explainability_maps(image_bytes, pathology):
+    """Generate real model-derived CAM, CAM++, saliency, IG, and occlusion maps.
+
+    DenseNet has no attention module, and its functional ReLUs prevent a true
+    Guided Backprop implementation without changing the model, so those methods
+    are explicitly returned as unsupported.
+    """
+    model = load_ai_model()
+    if pathology not in model.pathologies:
+        raise ValueError("Unknown X-ray finding label")
+
+    image = Image.open(BytesIO(image_bytes)).convert("L")
+    width, height = image.size
+    crop_size = min(width, height)
+    left, top = (width - crop_size) // 2, (height - crop_size) // 2
+    cropped = image.crop((left, top, left + crop_size, top + crop_size))
+    array = np.asarray(cropped, dtype=np.float32)
+    normalized = xrv.datasets.normalize(array, 255)[None, ...]
+    normalized = RESIZER(normalized)
+    input_tensor = torch.from_numpy(normalized).unsqueeze(0).requires_grad_(True)
+    class_index = model.pathologies.index(pathology)
+    activations = {}
+
+    def capture(_module, _inputs, output):
+        output.retain_grad()
+        activations["value"] = output
+
+    maps = {}
+    with MODEL_LOCK:
+        hook = model.features.denseblock4.register_forward_hook(capture)
+        try:
+            model.zero_grad(set_to_none=True)
+            prediction = model(input_tensor)[0, class_index]
+            gradient = torch.autograd.grad(prediction, activations["value"], retain_graph=True)[0]
+            feature = activations["value"]
+
+            # Grad-CAM.
+            weights = gradient.mean(dim=(2, 3), keepdim=True)
+            cam = torch.relu((weights * feature).sum(dim=1, keepdim=True))
+            maps["Grad-CAM"] = F.interpolate(cam, size=(224, 224), mode="bilinear", align_corners=False)[0, 0].detach()
+
+            # Grad-CAM++ using positive second/third derivatives.
+            grad2 = gradient.pow(2)
+            grad3 = gradient.pow(3)
+            denominator = 2 * grad2 + (feature * grad3).sum(dim=(2, 3), keepdim=True)
+            alpha = grad2 / (denominator + 1e-8)
+            positive_grad = torch.relu(torch.exp(prediction.detach()) * gradient)
+            campp_weights = (alpha * positive_grad).sum(dim=(2, 3), keepdim=True)
+            campp = torch.relu((campp_weights * feature).sum(dim=1, keepdim=True))
+            maps["Grad-CAM++"] = F.interpolate(campp, size=(224, 224), mode="bilinear", align_corners=False)[0, 0].detach()
+
+            # Input saliency.
+            input_gradient = torch.autograd.grad(prediction, input_tensor, retain_graph=False)[0].detach()[0, 0]
+            maps["Saliency"] = F.interpolate(input_gradient.abs()[None, None], size=(224, 224), mode="bilinear", align_corners=False)[0, 0]
+        finally:
+            hook.remove()
+            model.zero_grad(set_to_none=True)
+
+        # Integrated Gradients, batched to reduce model calls.
+        steps = 12
+        alphas = torch.linspace(1 / steps, 1, steps).view(steps, 1, 1, 1)
+        ig_inputs = (input_tensor.detach() * alphas).requires_grad_(True)
+        ig_scores = model(ig_inputs)[:, class_index]
+        ig_gradients = torch.autograd.grad(ig_scores.sum(), ig_inputs)[0]
+        ig = (input_tensor.detach()[0] * ig_gradients.mean(dim=0)).abs().sum(dim=0)
+        maps["Integrated Gradients"] = F.interpolate(ig[None, None], size=(224, 224), mode="bilinear", align_corners=False)[0, 0].detach()
+
+        # Occlusion sensitivity: change in target score after covering 16 patches.
+        with torch.inference_mode():
+            baseline_score = float(model(input_tensor.detach())[0, class_index])
+            patch, stride = 56, 56
+            locations = [(y, x) for y in range(0, 224 - patch + 1, stride) for x in range(0, 224 - patch + 1, stride)]
+            occluded = input_tensor.detach().repeat(len(locations), 1, 1, 1)
+            for index, (y, x) in enumerate(locations):
+                occluded[index, :, y:y + patch, x:x + patch] = 0
+            changes = baseline_score - model(occluded)[:, class_index]
+            occ_map = torch.zeros((224, 224), dtype=torch.float32)
+            for change, (y, x) in zip(changes, locations):
+                occ_map[y:y + patch, x:x + patch] += change
+            maps["Occlusion Sensitivity"] = F.interpolate(occ_map[None, None], size=(224, 224), mode="bilinear", align_corners=False)[0, 0]
+
+    outputs = []
+    descriptions = {
+        "Grad-CAM": "Coarse regions that influenced this finding score.",
+        "Grad-CAM++": "Class-specific activation localization; not a disease boundary.",
+        "Saliency": "Pixels with stronger input-gradient influence on the score.",
+        "Integrated Gradients": "Accumulated pixel contributions from a neutral baseline to this image.",
+        "Occlusion Sensitivity": "Score changes when coarse image patches are masked."
+    }
+    for name, tensor_map in maps.items():
+        values = tensor_map.cpu().numpy().astype(np.float32)
+        values = np.maximum(values, 0)
+        maximum = float(values.max())
+        if maximum > 0:
+            values /= maximum
+        crop_map = Image.fromarray(np.uint8(np.clip(values * 255, 0, 255))).resize((crop_size, crop_size), Image.Resampling.BILINEAR)
+        canvas = Image.new("L", (width, height), 0)
+        canvas.paste(crop_map, (left, top))
+        heat_values = np.asarray(canvas, dtype=np.float32) / 255.0
+        # Blue -> green -> yellow -> red scale.
+        stops = np.array([[0, 70, 255], [0, 220, 100], [255, 235, 0], [255, 30, 0]], dtype=np.float32)
+        position = heat_values * 3
+        lo = np.floor(position).astype(int).clip(0, 2)
+        fraction = (position - lo)[..., None]
+        rgb = stops[lo] * (1 - fraction) + stops[lo + 1] * fraction
+        alpha = np.uint8(np.clip(heat_values * 190, 0, 190))
+        rgba = np.dstack((rgb.astype(np.uint8), alpha))
+        heat_image = Image.fromarray(rgba, "RGBA")
+        original = image.convert("RGB").convert("RGBA")
+        overlay = Image.alpha_composite(original, heat_image).convert("RGB")
+
+        def as_data_url(pil_image):
+            stream = BytesIO()
+            pil_image.save(stream, format="PNG", optimize=True)
+            return "data:image/png;base64," + base64.b64encode(stream.getvalue()).decode("ascii")
+
+        outputs.append({
+            "method": name,
+            "finding": pathology,
+            "explanation": descriptions[name],
+            "heatmap_url": as_data_url(heat_image),
+            "overlay_url": as_data_url(overlay),
+            "status": "generated"
+        })
+
+    outputs.extend([
+        {"method": "Guided Grad-CAM", "finding": pathology, "status": "unsupported", "reason": "This DenseNet implementation uses functional ReLU operations, so guided-backpropagation hooks are not available without modifying the model."},
+        {"method": "Attention Map", "finding": pathology, "status": "unsupported", "reason": "The existing DenseNet has no explicit attention layers."}
+    ])
+    return outputs

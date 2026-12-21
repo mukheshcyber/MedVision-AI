@@ -94,7 +94,7 @@ function ClinicalChat() {
 
       <h2>MedVision AI Assistant</h2>
 
-      <p>Ask your questions freely.</p>
+      <p>Ask about medical terms, symptoms, tests, medicines, or general health topics. Answers use simple language.</p>
 
       {/* <label>Report Context (Optional)</label>
 
@@ -164,8 +164,7 @@ function ClinicalChat() {
       </form>
 
       <p className="warning">
-        Educational information only. Not for diagnosis
-        or treatment decisions.
+        Educational information only. This assistant cannot diagnose or replace a healthcare professional. For trusted patient-friendly health information, visit <a href="https://medlineplus.gov/" target="_blank" rel="noreferrer">MedlinePlus</a>.
       </p>
 
     </div>

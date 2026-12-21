@@ -38,6 +38,7 @@ class Scan(Base):
     patient_id = Column(String, ForeignKey("patients.patient_id"))
     scan_date = Column(String)
     findings_scores = Column(Text)
+    heatmaps_json = Column(Text)
 
     patient = relationship("Patient", back_populates="scans")
 
@@ -68,6 +69,10 @@ if "password_hash" not in {column["name"] for column in inspect(engine).get_colu
 if "status" not in {column["name"] for column in inspect(engine).get_columns("reports")}:
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE reports ADD COLUMN status VARCHAR DEFAULT 'reviewed'"))
+
+if "heatmaps_json" not in {column["name"] for column in inspect(engine).get_columns("scans")}:
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE scans ADD COLUMN heatmaps_json TEXT"))
 
 
 def get_db():

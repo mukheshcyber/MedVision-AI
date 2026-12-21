@@ -55,6 +55,59 @@
 .flagged-finding h3 { margin: 0 0 6px; font-size: 15px; }
 .flagged-finding p { margin: 0; color: #607286; font-size: 13px; }
 .flagged-finding > strong { flex: 0 0 auto; color: #236b83; font-size: 12px; }
+.possible-conditions { margin: 18px 0; padding: 16px; border: 1px solid rgba(51, 174, 220, .32); border-radius: 12px; background: rgba(3, 20, 38, .68); }
+.possible-conditions h3 { margin: 0 0 6px; color: #eff9ff; }
+.possible-conditions-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 9px; margin-top: 12px; }
+.possible-conditions-list article { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid rgba(50, 149, 198, .28); border-radius: 9px; background: rgba(8, 34, 55, .76); }
+.possible-conditions-list article strong { color: #dff7ff; }
+.possible-conditions-list article p { margin: 5px 0 0; color: #a9c3d5; font-size: 13px; }
+.possible-conditions-list article > span { flex: 0 0 auto; color: #55ddf3; font-size: 12px; font-weight: 700; }
+.reference-dashboard { display: grid; gap: 10px; }
+.reference-dashboard > h2 { margin-bottom: 0; }
+.reference-subsection { padding-top: 18px; border-top: 1px solid rgba(54, 150, 198, .28); }
+.reference-subsection h3 { margin: 0 0 8px; color: #eff9ff; }
+.reference-score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px; margin: 14px 0; }
+.reference-score-item { padding: 13px; border: 1px solid rgba(50, 149, 198, .3); border-radius: 10px; background: rgba(3, 20, 38, .82); }
+.reference-score-heading, .reference-score-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.reference-score-heading strong { color: #e8f7ff; }
+.reference-score-heading span, .reference-score-meta > span:last-child { color: #91b2c8; font-size: 12px; }
+.reference-score-track { height: 7px; margin: 11px 0 8px; overflow: hidden; border-radius: 8px; background: rgba(93, 132, 158, .22); }
+.reference-score-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #08d2ed, #498dff, #a86bff); box-shadow: 0 0 12px rgba(0, 195, 255, .4); }
+.reference-status { padding: 4px 8px; border-radius: 999px; color: #c7e8f6; background: rgba(68, 107, 129, .35); font-size: 11px; text-transform: capitalize; }
+.status-detected { color: #ffd3aa; background: rgba(190, 97, 33, .28); }
+.status-not_detected { color: #9cead8; background: rgba(13, 136, 106, .25); }
+.status-uncertain { color: #e0d4ff; background: rgba(111, 82, 176, .3); }
+.normal-reference-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 9px; margin-top: 12px; }
+.normal-reference-list article { padding: 13px; border: 1px solid rgba(50, 149, 198, .27); border-radius: 10px; background: rgba(3, 20, 38, .72); }
+.normal-reference-list article strong { color: #dff7ff; }
+.normal-reference-list article p { margin: 6px 0; color: #a9c3d5; font-size: 13px; }
+.normal-reference-list article > span { color: #8ed4e5; font-size: 12px; }
+.normal-reference-list .normal-related-scores { color: #55ddf3; font-size: 12px; }
+.reference-table-wrap { width: 100%; overflow: auto; border: 1px solid rgba(50, 149, 198, .3); border-radius: 10px; }
+.reference-table { width: 100%; min-width: 720px; border-collapse: collapse; color: #cde6f4; font-size: 13px; }
+.reference-table th, .reference-table td { padding: 9px 11px; border-bottom: 1px solid rgba(50, 149, 198, .2); text-align: left; white-space: nowrap; }
+.reference-table thead th { color: #7de6fa; background: rgba(8, 49, 72, .74); }
+.reference-table tbody th { color: #e4f5ff; font-weight: 600; }
+.reference-source-list { display: grid; gap: 8px; }
+.reference-source-list article { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 13px; border: 1px solid rgba(50, 149, 198, .26); border-radius: 9px; background: rgba(3, 20, 38, .72); }
+.reference-source-list a { color: #65def7; font-weight: 700; }
+.reference-source-list p { margin: 4px 0 0; color: #9db8c9; font-size: 12px; }
+.reference-source-list article > span { color: #93bfd2; font-size: 12px; }
+.explainability-section { grid-column: 1 / -1; }
+.explainability-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 14px; margin: 16px 0; }
+.explainability-card { min-width: 0; padding: 15px; border: 1px solid rgba(50, 149, 198, .35); border-radius: 12px; background: rgba(3, 20, 38, .78); }
+.explainability-card h3 { margin: 0 0 6px; color: #e9f8ff; }
+.explainability-card > p { min-height: 40px; margin: 0 0 8px; color: #a9c3d5; font-size: 13px; }
+.explainability-card > strong { color: #67e3f6; font-size: 12px; }
+.explainability-image-frame { display: grid; place-items: center; height: clamp(220px, 28vw, 360px); margin: 10px 0; overflow: auto; border: 1px solid rgba(17, 179, 240, .38); border-radius: 9px; background: #020b16; }
+.explainability-image-frame:fullscreen { height: 100vh; background: #020b16; }
+.explainability-image-frame img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .18s ease; }
+.explainability-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.explainability-actions button, .explainability-download { margin: 0; padding: 7px 9px; border: 1px solid rgba(38, 166, 213, .36); border-radius: 7px; color: #c8eff9; background: rgba(8, 49, 72, .7); font-size: 11px; text-decoration: none; }
+.explainability-actions button.selected { color: #001525; background: linear-gradient(110deg, #09c4ef, #168bff); }
+.unsupported-heatmaps { margin: 12px 0; padding: 12px; border: 1px solid rgba(50, 149, 198, .28); border-radius: 9px; background: rgba(3, 20, 38, .6); }
+.unsupported-heatmaps summary { color: #8ddff2; cursor: pointer; font-weight: 700; }
+.unsupported-heatmaps p { color: #a9c3d5; font-size: 13px; }
 .all-findings { margin: 16px 0; }
 .all-findings summary { color: #4778ed; cursor: pointer; font-weight: 700; }
 .disease-info { margin: 18px 0; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcff; }

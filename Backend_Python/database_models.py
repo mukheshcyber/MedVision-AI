@@ -28,6 +28,7 @@ class ScanCreate(BaseModel):
     patient_id: str
     scan_date: str
     findings_scores: dict
+    heatmaps: Optional[list] = None
 
 
 class ReportResponse(BaseModel):

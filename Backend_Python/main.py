@@ -6,9 +6,11 @@ from starlette.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
 from io import BytesIO
 
-from model_service import analyze_xray, generate_xray_heatmap
+from model_service import analyze_xray, generate_xray_heatmap, generate_explainability_maps, get_reference_cutoffs
+from reference_data import get_reference_snapshot
 
 from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 from report_models import ReportRequest, ReportDraftSave, ReviewRequest
 from llm_service import generate_report
@@ -18,6 +20,9 @@ import uuid
 import json
 import hashlib
 import hmac
+import base64
+import re
+from pathlib import Path
 from datetime import date
 
 from fastapi import Depends, Form
@@ -36,6 +41,9 @@ from chat_service import normal_chat, report_chat
 
 
 app = FastAPI(title="MedVision AI API")
+HEATMAP_DIR = Path(__file__).parent / "generated_heatmaps"
+HEATMAP_DIR.mkdir(exist_ok=True)
+app.mount("/media/heatmaps", StaticFiles(directory=str(HEATMAP_DIR)), name="heatmaps")
 
 app.add_middleware(
     CORSMiddleware,
@@ -56,6 +64,43 @@ def health():
 
     return {
         "status": "Backend Running Successfully"
+    }
+
+@app.get("/api/references")
+def get_medical_references():
+    """Return a dated, source-attributed snapshot of published references."""
+    return get_reference_snapshot()
+
+@app.post("/api/references/compare")
+def compare_analysis_to_references(payload: dict):
+    scores = payload.get("findings_scores", {})
+    if not isinstance(scores, dict):
+        raise HTTPException(status_code=400, detail="findings_scores must be an object")
+    cutoffs = get_reference_cutoffs()
+    items = []
+    for label, raw_score in scores.items():
+        try:
+            score = float(raw_score)
+        except (TypeError, ValueError):
+            score = None
+        cutoff = cutoffs.get(label)
+        if score is None or cutoff is None:
+            status = "uncertain"
+            comparison = "No validated operating cutoff is available for this model label."
+        else:
+            status = "detected" if score >= cutoff else "not_detected"
+            comparison = "Compared with the published model operating point; this is not a diagnosis."
+        items.append({
+            "finding": label,
+            "model_score": score,
+            "model_cutoff": cutoff,
+            "status": status,
+            "comparison": comparison
+        })
+    return {
+        "items": items,
+        "interpretation": "Status is relative to the active model's operating point only. It does not mean a disease is present or absent.",
+        "reference_sources": [source["url"] for source in get_reference_snapshot()["sources"]]
     }
 
 @app.post("/api/analyze")
@@ -103,6 +148,24 @@ async def analyze(file: UploadFile = File(...)):
             analyze_xray,
             image_bytes
         )
+        analysis_id = uuid.uuid4().hex
+        top_finding = max(results, key=results.get) if results else None
+        try:
+            heatmaps = await run_in_threadpool(generate_explainability_maps, image_bytes, top_finding) if top_finding else []
+            for item in heatmaps:
+                if item.get("status") != "generated":
+                    continue
+                safe_method = re.sub(r"[^a-z0-9]+", "-", item["method"].lower()).strip("-")
+                for field, suffix in (("heatmap_url", "heatmap.png"), ("overlay_url", "overlay.png")):
+                    encoded = item.pop(field)
+                    image_data = base64.b64decode(encoded.split(",", 1)[1])
+                    filename = f"{safe_method}-{suffix}"
+                    (HEATMAP_DIR / analysis_id).mkdir(exist_ok=True)
+                    (HEATMAP_DIR / analysis_id / filename).write_bytes(image_data)
+                    item[field] = f"/media/heatmaps/{analysis_id}/{filename}"
+        except Exception as heatmap_error:
+            print("Explainability generation error:", type(heatmap_error).__name__)
+            heatmaps = [{"method": "Explainability maps", "finding": top_finding, "status": "failed", "reason": "Unable to generate explanation maps for this image."}]
 
         return {
             "project": "MedVision AI",
@@ -112,6 +175,20 @@ async def analyze(file: UploadFile = File(...)):
             "model": "DenseNet121",
 
             "findings_scores": results,
+
+            "analysis_id": analysis_id,
+
+            "report_id": None,
+
+            "heatmap_finding": top_finding,
+
+            "heatmaps": heatmaps,
+
+            "reference_cutoffs": get_reference_cutoffs(),
+
+            "reference_comparison": compare_analysis_to_references({"findings_scores": results}),
+
+            "reference_cutoff_source": "TorchXRayVision published operating points; normalized to 0.5 for this pretrained model",
 
             "warning": (
                 "This computer tool may flag patterns for a doctor to review. "
@@ -498,7 +575,8 @@ def save_scan(
     scan = Scan(
         patient_id=data.patient_id,
         scan_date=data.scan_date,
-        findings_scores=json.dumps(data.findings_scores)
+        findings_scores=json.dumps(data.findings_scores),
+        heatmaps_json=json.dumps(data.heatmaps or [])
     )
 
     db.add(scan)
@@ -508,8 +586,17 @@ def save_scan(
     return {
         "status": "Scan history saved",
         "scan_id": scan.id,
+        "report_id": scan.id,
         "patient_id": scan.patient_id
     }
+
+
+@app.get("/api/scans/{scan_id}/heatmaps")
+def get_scan_heatmaps(scan_id: int, db: Session = Depends(get_db)):
+    scan = db.query(Scan).filter(Scan.id == scan_id).first()
+    if not scan:
+        raise HTTPException(status_code=404, detail="Scan report not found")
+    return {"report_id": scan.id, "heatmaps": json.loads(scan.heatmaps_json or "[]")}
 
 
 @app.get("/api/patients/{patient_id}/scans")
