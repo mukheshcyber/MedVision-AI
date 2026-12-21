@@ -293,7 +293,10 @@ def generate_explainability_maps(image_bytes, pathology):
         maximum = float(values.max())
         if maximum > 0:
             values /= maximum
-        crop_map = Image.fromarray(np.uint8(np.clip(values * 255, 0, 255))).resize((crop_size, crop_size), Image.Resampling.BILINEAR)
+        # Lift subtle activation values for visibility without changing their
+        # spatial pattern or treating them as disease severity.
+        values = np.power(values, 0.7)
+        crop_map = Image.fromarray(np.uint8(np.clip(values * 255, 0, 255))).resize((crop_size, crop_size), Image.Resampling.BICUBIC)
         canvas = Image.new("L", (width, height), 0)
         canvas.paste(crop_map, (left, top))
         heat_values = np.asarray(canvas, dtype=np.float32) / 255.0
@@ -303,11 +306,16 @@ def generate_explainability_maps(image_bytes, pathology):
         lo = np.floor(position).astype(int).clip(0, 2)
         fraction = (position - lo)[..., None]
         rgb = stops[lo] * (1 - fraction) + stops[lo + 1] * fraction
-        alpha = np.uint8(np.clip(heat_values * 190, 0, 190))
-        rgba = np.dstack((rgb.astype(np.uint8), alpha))
-        heat_image = Image.fromarray(rgba, "RGBA")
+        # The standalone heatmap is opaque within the analyzed crop so low
+        # activations remain visible against the dark UI. The separate overlay
+        # retains a lighter activation-dependent opacity over the X-ray.
+        heat_alpha = np.zeros((height, width), dtype=np.uint8)
+        heat_alpha[top:top + crop_size, left:left + crop_size] = 255
+        heat_image = Image.fromarray(np.dstack((rgb.astype(np.uint8), heat_alpha)), "RGBA")
+        overlay_alpha = np.uint8(np.clip(heat_values * 190, 0, 190))
+        overlay_map = Image.fromarray(np.dstack((rgb.astype(np.uint8), overlay_alpha)), "RGBA")
         original = image.convert("RGB").convert("RGBA")
-        overlay = Image.alpha_composite(original, heat_image).convert("RGB")
+        overlay = Image.alpha_composite(original, overlay_map).convert("RGB")
 
         def as_data_url(pil_image):
             stream = BytesIO()

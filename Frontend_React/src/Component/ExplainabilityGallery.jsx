@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const API = "http://127.0.0.1:8000";
 
@@ -6,10 +6,18 @@ function ExplainabilityGallery({ heatmaps = [], file, reportId }) {
   const [views, setViews] = useState({});
   const [zoom, setZoom] = useState({});
   const [selectedMethod, setSelectedMethod] = useState("");
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const imageFrameRef = useRef(null);
   const originalUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
   const generated = heatmaps.filter(item => item.status === "generated");
   const unavailable = heatmaps.filter(item => item.status !== "generated");
   const activeItem = generated.find(item => item.method === selectedMethod) || generated[0];
+
+  useEffect(() => {
+    const updateFullscreen = () => setIsFullscreen(document.fullscreenElement === imageFrameRef.current);
+    document.addEventListener("fullscreenchange", updateFullscreen);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreen);
+  }, []);
 
   if (!heatmaps.length) return null;
 
@@ -34,8 +42,9 @@ function ExplainabilityGallery({ heatmaps = [], file, reportId }) {
           <h3>{item.method}</h3>
           <p>{item.explanation}</p>
           <strong>Finding: {item.finding}</strong>
-          <div className="explainability-image-frame">
+          <div className="explainability-image-frame" ref={imageFrameRef}>
             <img src={imageSrc} alt={`${view} view for ${item.method}, associated with ${item.finding}`} style={{ transform: `scale(${zoom[index] || 1})` }} />
+            {isFullscreen && <button type="button" className="fullscreen-exit" onClick={() => document.exitFullscreen?.()}>Exit full screen</button>}
           </div>
           <div className="explainability-actions">
             {[['original', 'View Original Image'], ['heatmap', 'View Heatmap'], ['overlay', 'View Overlay']].map(([key, label]) =>
@@ -43,7 +52,7 @@ function ExplainabilityGallery({ heatmaps = [], file, reportId }) {
             )}
             <button type="button" onClick={() => setZoom(current => ({ ...current, [index]: Math.min(2.5, (current[index] || 1) + .25) }))}>Zoom In</button>
             <button type="button" onClick={() => setZoom(current => ({ ...current, [index]: Math.max(1, (current[index] || 1) - .25) }))}>Zoom Out</button>
-            <button type="button" onClick={event => event.currentTarget.closest(".explainability-card")?.querySelector(".explainability-image-frame")?.requestFullscreen?.()}>Fullscreen</button>
+            <button type="button" onClick={() => imageFrameRef.current?.requestFullscreen?.()}>Fullscreen</button>
             <a className="explainability-download" href={imageSrc} download={fileName}>Download Visualization</a>
           </div>
         </article>;

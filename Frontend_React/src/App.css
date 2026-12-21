@@ -99,8 +99,9 @@
 .explainability-card h3 { margin: 0 0 6px; color: #e9f8ff; }
 .explainability-card > p { min-height: 40px; margin: 0 0 8px; color: #a9c3d5; font-size: 13px; }
 .explainability-card > strong { color: #67e3f6; font-size: 12px; }
-.explainability-image-frame { display: grid; place-items: center; height: clamp(220px, 28vw, 360px); margin: 10px 0; overflow: auto; border: 1px solid rgba(17, 179, 240, .38); border-radius: 9px; background: #020b16; }
+.explainability-image-frame { position: relative; display: grid; place-items: center; height: clamp(220px, 28vw, 360px); margin: 10px 0; overflow: auto; border: 1px solid rgba(17, 179, 240, .38); border-radius: 9px; background: #020b16; }
 .explainability-image-frame:fullscreen { height: 100vh; background: #020b16; }
+.fullscreen-exit { position: fixed; z-index: 2; top: 18px; right: 18px; margin: 0; padding: 10px 14px; color: #eaf8ff; background: rgba(3, 27, 46, .94); border: 1px solid rgba(17, 190, 232, .7); border-radius: 8px; cursor: pointer; }
 .explainability-image-frame img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .18s ease; }
 .explainability-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .explainability-actions button, .explainability-download { margin: 0; padding: 7px 9px; border: 1px solid rgba(38, 166, 213, .36); border-radius: 7px; color: #c8eff9; background: rgba(8, 49, 72, .7); font-size: 11px; text-decoration: none; }
