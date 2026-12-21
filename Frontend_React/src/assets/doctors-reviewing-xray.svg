@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 430" fill="none">
+  <ellipse cx="284" cy="388" rx="238" ry="24" fill="#8eb4bd" fill-opacity=".18"/>
+
+  <!-- X-ray film -->
+  <rect x="196" y="52" width="180" height="240" rx="12" fill="#163d51" fill-opacity=".9" stroke="#4d91a0" stroke-width="5"/>
+  <rect x="208" y="64" width="156" height="216" rx="6" fill="#d9eef0" fill-opacity=".92"/>
+  <path d="M285 91v158" stroke="#5d8792" stroke-opacity=".7" stroke-width="8" stroke-linecap="round"/>
+  <path d="M278 119c-24-15-44-11-56 14-11 24-13 57-6 82 6 19 17 30 31 23 19-10 27-63 31-119ZM292 119c24-15 44-11 56 14 11 24 13 57 6 82-6 19-17 30-31 23-19-10-27-63-31-119Z" fill="#79aeb8" fill-opacity=".48" stroke="#4d8791" stroke-opacity=".62" stroke-width="3"/>
+  <g stroke="#628f98" stroke-opacity=".55" stroke-width="3" stroke-linecap="round">
+    <path d="M279 139c-22-11-39-10-56 0M278 159c-24-10-41-8-58 4M276 179c-23-8-39-6-56 7M275 199c-20-6-34-2-49 9"/>
+    <path d="M293 139c22-11 39-10 56 0M294 159c24-10 41-8 58 4M296 179c23-8 39-6 56 7M297 199c20-6 34-2 49 9"/>
+  </g>
+
+  <!-- Clinician on the left -->
+  <circle cx="130" cy="116" r="37" fill="#c98d70"/>
+  <path d="M94 111c2-30 19-49 42-49 21 0 34 15 35 37-17-5-28-16-33-27-8 20-22 32-44 39Z" fill="#284958"/>
+  <path d="M68 345c4-82 22-141 61-151 38 10 57 69 61 151H68Z" fill="#fff" stroke="#c3d8dd" stroke-width="5"/>
+  <path d="m109 200 21 33 19-33M130 234v110M86 276h39" stroke="#548c96" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M77 253c23 8 38 22 47 41" stroke="#c98d70" stroke-width="16" stroke-linecap="round"/>
+
+  <!-- Clinician on the right -->
+  <circle cx="431" cy="116" r="37" fill="#9d6c55"/>
+  <path d="M394 108c5-28 20-43 42-43 20 0 33 14 34 36-15-2-29-10-38-23-8 17-20 26-38 30Z" fill="#243e4c"/>
+  <path d="M369 345c4-82 23-141 62-151 38 10 57 69 61 151H369Z" fill="#fff" stroke="#c3d8dd" stroke-width="5"/>
+  <path d="m409 200 21 33 19-33M430 234v110M434 276h39" stroke="#548c96" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M481 253c-23 8-38 22-47 41" stroke="#9d6c55" stroke-width="16" stroke-linecap="round"/>
+
+  <!-- Shared pointer and review mark -->
+  <path d="M170 239c15-10 25-13 37-12M394 239c-10-8-17-11-27-12" stroke="#c98d70" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="280" cy="315" r="17" fill="#178b84" fill-opacity=".9"/>
+  <path d="m272 315 6 6 11-13" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

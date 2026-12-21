@@ -6,11 +6,11 @@ from starlette.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
 from io import BytesIO
 
-from model_service import analyze_xray
+from model_service import analyze_xray, generate_xray_heatmap
 
 from fastapi.responses import StreamingResponse
 
-from report_models import ReportRequest, ReviewRequest
+from report_models import ReportRequest, ReportDraftSave, ReviewRequest
 from llm_service import generate_report
 from pdf_service import create_pdf
 
@@ -20,7 +20,7 @@ import hashlib
 import hmac
 from datetime import date
 
-from fastapi import Depends
+from fastapi import Depends, Form
 from sqlalchemy.orm import Session
 
 from database import (
@@ -33,6 +33,7 @@ from database_models import (
 
 from chat_models import ChatRequest
 from chat_service import normal_chat, report_chat
+
 
 app = FastAPI(title="MedVision AI API")
 
@@ -113,11 +114,13 @@ async def analyze(file: UploadFile = File(...)):
             "findings_scores": results,
 
             "warning": (
-                "Research demonstration only. "
-                "Scores are not diagnostic probabilities. "
-                "Not for medical use or clinical decisions."
+                "This computer tool may flag patterns for a doctor to review. "
+                "Its scores are not the chance of having a disease and are not a diagnosis."
             )
         }
+
+    except HTTPException:
+        raise
 
     except Exception as error:
 
@@ -127,6 +130,34 @@ async def analyze(file: UploadFile = File(...)):
             status_code=500,
             detail="AI model processing failed. Check backend logs."
         )
+
+
+@app.post("/api/analyze/heatmap")
+async def analyze_heatmap(
+    file: UploadFile = File(...),
+    pathology: str = Form(...)
+):
+    if file.content_type not in ("image/jpeg", "image/png"):
+        raise HTTPException(status_code=400, detail="Upload a JPG or PNG X-ray image")
+    image_bytes = await file.read()
+    if len(image_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image must be under 10 MB")
+    try:
+        image = Image.open(BytesIO(image_bytes))
+        image.verify()
+        heatmap = await run_in_threadpool(generate_xray_heatmap, image_bytes, pathology)
+        return StreamingResponse(
+            heatmap,
+            media_type="image/png",
+            headers={"X-Heatmap-Label": pathology, "Cache-Control": "no-store"}
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(status_code=400, detail="Invalid image file")
+    except Exception as error:
+        print("X-ray heat map error:", str(error))
+        raise HTTPException(status_code=500, detail="Unable to generate the X-ray heat map")
         
 
 @app.post("/api/reports/draft")
@@ -175,6 +206,9 @@ async def create_report_draft(data: ReportRequest):
             "report": report
         }
 
+    except HTTPException:
+        raise
+
     except Exception as error:
 
         print("Report Error:", str(error))
@@ -183,6 +217,45 @@ async def create_report_draft(data: ReportRequest):
             status_code=500,
             detail="Report generation failed"
         )
+
+
+@app.post("/api/reports/drafts/save")
+def save_report_draft(data: ReportDraftSave, db: Session = Depends(get_db)):
+    patient = db.query(Patient).filter(Patient.patient_id == data.patient_id).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    if not data.title.strip() or not data.findings.strip() or not data.impression.strip():
+        raise HTTPException(status_code=400, detail="Title, findings, and impression are required")
+
+    try:
+        if data.draft_id:
+            report = db.query(Report).filter(
+                Report.id == data.draft_id,
+                Report.patient_id == data.patient_id,
+                Report.status == "draft"
+            ).first()
+            if not report:
+                raise HTTPException(status_code=404, detail="Draft not found")
+        else:
+            report = Report(patient_id=data.patient_id, status="draft")
+            db.add(report)
+
+        report.scan_date = data.scan_date
+        report.title = data.title.strip()
+        report.findings = data.findings.strip()
+        report.impression = data.impression.strip()
+        report.limitations = data.limitations.strip()
+        report.reviewer_name = None
+        db.commit()
+        db.refresh(report)
+        return {"status": "Draft saved", "draft_id": report.id}
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as error:
+        db.rollback()
+        print("Draft Save Error:", str(error))
+        raise HTTPException(status_code=500, detail="Unable to save report draft")
 
 
 # @app.post("/api/reports/pdf")
@@ -271,18 +344,26 @@ def download_report_pdf(
         # Generate PDF first
         pdf_buffer = create_pdf(report)
 
-        # Save reviewed report in database
-        saved_report = Report(
-            patient_id=report.patient_id,
-            scan_date=report.scan_date,
-            title=report.title,
-            findings=report.findings,
-            impression=report.impression,
-            limitations=report.limitations,
-            reviewer_name=report.reviewer_name
-        )
-
-        db.add(saved_report)
+        # Finalize the saved draft, or create a report if no draft was saved.
+        saved_report = None
+        if report.draft_id:
+            saved_report = db.query(Report).filter(
+                Report.id == report.draft_id,
+                Report.patient_id == report.patient_id,
+                Report.status == "draft"
+            ).first()
+            if not saved_report:
+                raise HTTPException(status_code=404, detail="Saved draft not found")
+        if saved_report is None:
+            saved_report = Report(patient_id=report.patient_id)
+            db.add(saved_report)
+        saved_report.scan_date = report.scan_date
+        saved_report.title = report.title
+        saved_report.findings = report.findings
+        saved_report.impression = report.impression
+        saved_report.limitations = report.limitations
+        saved_report.reviewer_name = report.reviewer_name
+        saved_report.status = "reviewed"
         db.commit()
 
         return StreamingResponse(
@@ -444,7 +525,8 @@ def get_previous_reports(
             "findings": r.findings,
             "impression": r.impression,
             "limitations": r.limitations,
-            "reviewer_name": r.reviewer_name
+            "reviewer_name": r.reviewer_name,
+            "status": r.status or "reviewed"
         }
         for r in reports
     ]

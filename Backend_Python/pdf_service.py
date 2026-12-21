@@ -38,7 +38,7 @@ def create_pdf(report):
 
     content.append(
         Paragraph(
-            "Educational Radiology Report Draft",
+            "Educational X-ray Report",
             styles["Heading2"]
         )
     )
@@ -83,7 +83,7 @@ def create_pdf(report):
     # Findings Section
     content.append(
         Paragraph(
-            "FINDINGS",
+            "WHAT THE COMPUTER NOTICED",
             styles["Heading2"]
         )
     )
@@ -102,7 +102,7 @@ def create_pdf(report):
     # Impression Section
     content.append(
         Paragraph(
-            "IMPRESSION",
+            "SHORT SUMMARY IN EVERYDAY LANGUAGE",
             styles["Heading2"]
         )
     )
@@ -121,7 +121,7 @@ def create_pdf(report):
 
     content.append(
         Paragraph(
-            "LIMITATIONS",
+            "WHAT THIS REPORT CANNOT TELL YOU",
             styles["Heading2"]
         )
     )
@@ -157,17 +157,16 @@ def create_pdf(report):
     # Educational Disclaimer
     content.append(
         Paragraph(
-            "<b>EDUCATIONAL DEMONSTRATION ONLY</b>",
+            "<b>PLEASE READ</b>",
             styles["Heading3"]
         )
     )
 
     content.append(
         Paragraph(
-            "This document is not a medical diagnosis. "
-            "AI model scores and generated text require "
-            "independent professional validation. "
-            "Not for clinical use.",
+            "This is a computer-generated educational report, not a diagnosis. "
+            "The scores do not show the chance that a condition is present. "
+            "A qualified radiologist must review the original X-ray.",
             styles["BodyText"]
         )
     )

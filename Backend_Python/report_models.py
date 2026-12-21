@@ -1,6 +1,6 @@
 
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 
 class ReportDraft(BaseModel):
 
@@ -27,6 +27,17 @@ class ReviewRequest(BaseModel):
     limitations: str
 
     reviewer_name: str
+    draft_id: Optional[int] = None
+
+
+class ReportDraftSave(BaseModel):
+    patient_id: str
+    scan_date: str
+    title: str
+    findings: str
+    impression: str
+    limitations: str = ""
+    draft_id: Optional[int] = None
 
 class ReportRequest(BaseModel):
 

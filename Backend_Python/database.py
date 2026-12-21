@@ -31,8 +31,6 @@ class Patient(Base):
 
     scans = relationship("Scan", back_populates="patient")
     reports = relationship("Report", back_populates="patient")
-
-
 class Scan(Base):
     __tablename__ = "scans"
 
@@ -55,6 +53,7 @@ class Report(Base):
     impression = Column(Text)
     limitations = Column(Text)
     reviewer_name = Column(String)
+    status = Column(String, default="draft")
 
     patient = relationship("Patient", back_populates="reports")
 
@@ -65,6 +64,10 @@ Base.metadata.create_all(bind=engine)
 if "password_hash" not in {column["name"] for column in inspect(engine).get_columns("patients")}:
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE patients ADD COLUMN password_hash VARCHAR"))
+
+if "status" not in {column["name"] for column in inspect(engine).get_columns("reports")}:
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE reports ADD COLUMN status VARCHAR DEFAULT 'reviewed'"))
 
 
 def get_db():

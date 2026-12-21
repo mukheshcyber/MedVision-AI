@@ -1,31 +1,42 @@
 
 import torch
+import torch.nn.functional as F
 import torchxrayvision as xrv
 import numpy as np
+import threading
+from pathlib import Path
 
 from PIL import Image
 from io import BytesIO
 
 # Load model only once
 MODEL = None
+MODEL_LOCK = threading.RLock()
+TRAINED_CHECKPOINTS = [
+    Path(__file__).parent / "models" / "nih_chestxray14_densenet121.pt",
+    Path(__file__).parent / "models" / "chexpert_densenet121.pt"
+]
 
 def load_ai_model():
-
     global MODEL
-
-    if MODEL is None:
-
-        print("Loading Chest X-ray AI Model...")
-
-        MODEL = xrv.models.DenseNet(
-            weights="densenet121-res224-all"
-        )
-
-        MODEL.eval()
-
-        print("AI Model Loaded Successfully!")
-
-    return MODEL
+    with MODEL_LOCK:
+        if MODEL is None:
+            print("Loading Chest X-ray AI Model...")
+            trained_checkpoint = next((path for path in TRAINED_CHECKPOINTS if path.exists()), None)
+            if trained_checkpoint:
+                checkpoint = torch.load(trained_checkpoint, map_location="cpu", weights_only=False)
+                pathologies = checkpoint["pathologies"]
+                MODEL = xrv.models.DenseNet(
+                    num_classes=len(pathologies), in_channels=1, apply_sigmoid=True
+                )
+                MODEL.load_state_dict(checkpoint["state_dict"])
+                MODEL.pathologies = pathologies
+                print(f"Loaded local {checkpoint.get('dataset', 'trained')} research checkpoint: {trained_checkpoint}")
+            else:
+                MODEL = xrv.models.DenseNet(weights="densenet121-res224-all")
+            MODEL.eval()
+            print("AI Model Loaded Successfully!")
+        return MODEL
 
 def analyze_xray(image_bytes):
 
@@ -69,8 +80,7 @@ def analyze_xray(image_bytes):
     ).unsqueeze(0)
 
     # Run AI model
-    with torch.no_grad():
-
+    with MODEL_LOCK, torch.no_grad():
         predictions = model(image_tensor)
 
     # Convert results
@@ -90,3 +100,87 @@ def analyze_xray(image_bytes):
         )
 
     return results
+
+
+def generate_xray_heatmap(image_bytes, pathology):
+    """Create an exploratory Grad-CAM overlay for one model output label."""
+    model = load_ai_model()
+    if pathology not in model.pathologies:
+        raise ValueError("Unknown X-ray finding label")
+
+    image = Image.open(BytesIO(image_bytes)).convert("L")
+    original_width, original_height = image.size
+    crop_size = min(original_width, original_height)
+    left = original_width // 2 - crop_size // 2
+    top = original_height // 2 - crop_size // 2
+    cropped = image.crop((left, top, left + crop_size, top + crop_size))
+
+    image_array = np.asarray(cropped, dtype=np.float32)
+    image_array = xrv.datasets.normalize(image_array, 255)
+    image_array = image_array[None, ...]
+    image_array = xrv.datasets.XRayResizer(224)(image_array)
+    image_tensor = torch.from_numpy(image_array).unsqueeze(0)
+
+    captured = {}
+
+    def capture_activation(_module, _inputs, output):
+        output.retain_grad()
+        captured["activation"] = output
+
+    with MODEL_LOCK:
+        hook = model.features.denseblock4.register_forward_hook(capture_activation)
+        try:
+            model.zero_grad(set_to_none=True)
+            predictions = model(image_tensor)
+            class_index = model.pathologies.index(pathology)
+            predictions[0, class_index].backward()
+            activations = captured["activation"].detach()
+            gradients = captured["activation"].grad.detach()
+            weights = gradients.mean(dim=(2, 3), keepdim=True)
+            cam = torch.relu((weights * activations).sum(dim=1, keepdim=True))
+            cam = F.interpolate(cam, size=(224, 224), mode="bilinear", align_corners=False)[0, 0]
+            cam = cam.cpu().numpy()
+        finally:
+            hook.remove()
+            model.zero_grad(set_to_none=True)
+
+    cam -= cam.min()
+    maximum = float(cam.max())
+    if maximum > 0:
+        cam /= maximum
+
+    # Color the model's coarse attention map and blend it into the same
+    # centered square crop used for inference, preserving the full image frame.
+    heat = Image.fromarray(np.uint8(np.clip(cam * 255, 0, 255))).resize(
+        (crop_size, crop_size), Image.Resampling.BILINEAR
+    )
+    heat_values = np.asarray(heat, dtype=np.float32) / 255.0
+    red = np.clip(1.5 - np.abs(4 * heat_values - 3), 0, 1)
+    green = np.clip(1.5 - np.abs(4 * heat_values - 2), 0, 1)
+    blue = np.clip(1.5 - np.abs(4 * heat_values - 1), 0, 1)
+    alpha = np.uint8(np.clip((heat_values - 0.12) / 0.88, 0, 1) * 155)
+    rgba = np.stack((red * 255, green * 255, blue * 255, alpha), axis=-1).astype(np.uint8)
+
+    # Add a contour around high relative attention. This traces the model map,
+    # not an anatomical lesion boundary.
+    attention_mask = heat_values >= 0.55
+    padded = np.pad(attention_mask, 1, mode="constant", constant_values=False)
+    eroded = np.ones_like(attention_mask, dtype=bool)
+    for row_offset in range(3):
+        for col_offset in range(3):
+            eroded &= padded[row_offset:row_offset + crop_size, col_offset:col_offset + crop_size]
+    outline = attention_mask & ~eroded
+    rgba[outline] = (255, 255, 255, 245)
+
+    heat_layer = Image.fromarray(rgba, mode="RGBA")
+
+    result = image.convert("RGB")
+    crop = result.crop((left, top, left + crop_size, top + crop_size)).convert("RGBA")
+    crop.alpha_composite(heat_layer)
+    result.paste(crop.convert("RGB"), (left, top))
+    result.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
+
+    buffer = BytesIO()
+    result.save(buffer, format="PNG", optimize=True)
+    buffer.seek(0)
+    return buffer
