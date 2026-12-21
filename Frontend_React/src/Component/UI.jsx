@@ -60,6 +60,34 @@ const heatmapFindings = [
   "Edema", "Pneumonia"
 ];
 
+async function looksLikeColorPhoto(file) {
+  const imageUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = imageUrl;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 80;
+    canvas.height = 80;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let colorful = 0;
+    let sampled = 0;
+    for (let i = 0; i < pixels.length; i += 16) {
+      const max = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
+      const min = Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
+      if (max - min > 38) colorful += 1;
+      sampled += 1;
+    }
+    return colorful / sampled > 0.28;
+  } catch {
+    return false;
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
+
 const explainFinding = label => plainLanguageFinding[label]
   || "The computer marked this area for a radiologist to review.";
 
@@ -140,6 +168,25 @@ function UI({ currentPatient }) {
     : [];
   const findingName = label => telugu ? teluguFindingInfo[label]?.name || label : label.replaceAll("_", " ");
   const findingShort = label => telugu ? teluguFindingInfo[label]?.short || explainFinding(label) : explainFinding(label);
+
+  const handleXrayFileChange = async event => {
+    const selectedFile = event.target.files?.[0] || null;
+    setFile(null);
+    setResult(null);
+    setDraft(null);
+    setHeatmapUrl("");
+    setHeatmapLabel("");
+    setHeatmapError("");
+    setError("");
+    setScanSaveMessage("");
+    if (!selectedFile) return;
+    if (await looksLikeColorPhoto(selectedFile)) {
+      setError("This looks like a regular color photo, not a chest X-ray. Please select a chest X-ray image.");
+      event.target.value = "";
+      return;
+    }
+    setFile(selectedFile);
+  };
 
   // Load registered patients
   const loadPatients = async () => {
@@ -572,21 +619,12 @@ function UI({ currentPatient }) {
 
         {/* X-ray Upload */}
         <section className="card">
-          <h2>Step 1: Upload Chest X-Ray</h2>
+          <h2>Upload a Chest X-ray</h2>
 
           <input
             type="file"
             accept="image/png,image/jpeg"
-            onChange={(e) => {
-              setFile(e.target.files[0] || null);
-              setResult(null);
-              setDraft(null);
-              setHeatmapUrl("");
-              setHeatmapLabel("");
-              setHeatmapError("");
-              setError("");
-              setScanSaveMessage("");
-            }}
+            onChange={handleXrayFileChange}
           />
 
           {file && <ThermalXrayPreview file={file} />}
@@ -648,7 +686,7 @@ function UI({ currentPatient }) {
         {result && (
           <section className="card">
             <div className="analysis-section-heading">
-              <h2>{telugu ? "పరిశీలనకు గుర్తించిన అసాధారణ సూచనలు" : "Step 2: Possible abnormalities flagged for review"}</h2>
+              <h2>{telugu ? "పరిశీలనకు గుర్తించిన అసాధారణ సూచనలు" : "Possible abnormalities for review"}</h2>
               <button type="button" className="language-toggle" onClick={() => setTelugu(value => !value)}>
                 {telugu ? "View in English" : "తెలుగులో చూడండి"}
               </button>
@@ -732,7 +770,7 @@ function UI({ currentPatient }) {
         {/* LLM Report Draft */}
         {draft && (
           <section className="card">
-            <h2>Step 3: Easy-to-read report draft</h2>
+            <h2>Easy-to-read report draft</h2>
 
             <p className="warning">
               This computer-written summary may be wrong or incomplete. It cannot diagnose illness or replace a radiologist’s review.

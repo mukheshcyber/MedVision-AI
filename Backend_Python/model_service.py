@@ -4,6 +4,7 @@ import torch.nn.functional as F
 import torchxrayvision as xrv
 import numpy as np
 import threading
+import os
 from pathlib import Path
 
 from PIL import Image
@@ -12,6 +13,9 @@ from io import BytesIO
 # Load model only once
 MODEL = None
 MODEL_LOCK = threading.RLock()
+torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
+RESIZER = xrv.datasets.XRayResizer(224)
+CENTER_CROP = xrv.datasets.XRayCenterCrop()
 TRAINED_CHECKPOINTS = [
     Path(__file__).parent / "models" / "nih_chestxray14_densenet121.pt",
     Path(__file__).parent / "models" / "chexpert_densenet121.pt"
@@ -66,13 +70,9 @@ def analyze_xray(image_bytes):
     # # Prepare image
     # transform = torch.nn.Sequential()
 
-    image_array = xrv.datasets.XRayCenterCrop()(
-        image_array
-    )
+    image_array = CENTER_CROP(image_array)
 
-    image_array = xrv.datasets.XRayResizer(224)(
-        image_array
-    )
+    image_array = RESIZER(image_array)
 
     # Convert to PyTorch tensor
     image_tensor = torch.from_numpy(
@@ -80,7 +80,7 @@ def analyze_xray(image_bytes):
     ).unsqueeze(0)
 
     # Run AI model
-    with MODEL_LOCK, torch.no_grad():
+    with MODEL_LOCK, torch.inference_mode():
         predictions = model(image_tensor)
 
     # Convert results
@@ -118,7 +118,7 @@ def generate_xray_heatmap(image_bytes, pathology):
     image_array = np.asarray(cropped, dtype=np.float32)
     image_array = xrv.datasets.normalize(image_array, 255)
     image_array = image_array[None, ...]
-    image_array = xrv.datasets.XRayResizer(224)(image_array)
+    image_array = RESIZER(image_array)
     image_tensor = torch.from_numpy(image_array).unsqueeze(0)
 
     captured = {}

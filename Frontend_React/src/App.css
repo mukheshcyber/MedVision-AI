@@ -133,7 +133,7 @@
   overflow: hidden;
   min-height: 100vh;
   padding: 0 0 34px;
-  background: linear-gradient(115deg, rgba(2, 12, 25, .94), rgba(3, 21, 39, .76) 52%, rgba(4, 16, 36, .67));
+  background: rgba(2, 12, 25, .46);
 }
 .auth-scene {
   position: absolute;
@@ -142,7 +142,21 @@
   overflow: hidden;
   perspective: 1100px;
   pointer-events: none;
+  background: linear-gradient(125deg, #041529, #12367f, #542177, #087b93, #041529);
+  background-size: 400% 400%;
+  animation: auth-rgb-shift 16s ease-in-out infinite;
 }
+.auth-scene::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(82, 212, 255, .035) 6px 7px), radial-gradient(ellipse at 30% 45%, rgba(0, 210, 255, .14), transparent 46%), radial-gradient(ellipse at 78% 60%, rgba(193, 45, 255, .13), transparent 42%); opacity: .8; animation: auth-light-pulse 5s ease-in-out infinite alternate; }
+@keyframes auth-rgb-shift { 0%, 100% { background-position: 0% 50%; filter: hue-rotate(0deg); } 50% { background-position: 100% 50%; filter: hue-rotate(38deg); } }
+@keyframes auth-light-pulse { 0% { opacity: .5; } 45% { opacity: .9; } 52% { opacity: .35; } 100% { opacity: .78; } }
+.auth-scene-grid, .auth-topographic-lines, .auth-scene-lungs, .auth-scene-orbit, .auth-map-pin, .auth-map-coordinate, .auth-scene-glow { display: none; }
+.auth-thorax-model { position: absolute; left: 54%; top: 51%; width: min(35vw, 500px); aspect-ratio: 1; display: grid; place-items: center; transform-style: preserve-3d; animation: thorax-scan-rotation 9s ease-in-out infinite; filter: drop-shadow(0 0 24px rgba(0, 170, 255, .42)); }
+.auth-thorax-model img { width: 100%; height: 100%; object-fit: contain; opacity: .92; }
+.auth-thorax-model::before { content: ""; position: absolute; z-index: -1; inset: 5%; border-radius: 50%; background: radial-gradient(ellipse, rgba(2, 17, 34, .98) 28%, rgba(2, 17, 34, .84) 58%, rgba(2, 17, 34, 0) 76%); }
+.auth-thorax-model span { position: absolute; bottom: 7%; color: #8beaff; font-size: 10px; font-weight: 800; letter-spacing: .2em; text-shadow: 0 0 14px #00aaff; }
+.auth-thorax-ring { position: absolute; width: 112%; height: 30%; border: 1px solid rgba(0, 205, 255, .55); border-radius: 50%; box-shadow: 0 0 18px rgba(0, 180, 255, .28), inset 0 0 15px rgba(0, 180, 255, .15); transform: rotateX(68deg) translateZ(-35px); }
+.auth-thorax-ring--inner { width: 88%; height: 24%; border-color: rgba(102, 136, 255, .55); transform: rotateX(68deg) rotateZ(56deg) translateZ(20px); }
+@keyframes thorax-scan-rotation { 0%, 100% { transform: translate(-50%, -50%) rotateY(-13deg) rotateX(3deg) translateY(0); } 50% { transform: translate(-50%, -50%) rotateY(13deg) rotateX(-3deg) translateY(-8px); } }
 .auth-scene-grid {
   position: absolute;
   inset: 0;
@@ -275,6 +289,8 @@
   box-shadow: 0 24px 72px rgba(0, 5, 17, .52), inset 0 1px rgba(174, 234, 255, .1), 0 0 28px rgba(0, 158, 255, .1);
   backdrop-filter: blur(18px);
 }
+.auth-page .auth-card { animation: auth-card-glow 4s ease-in-out infinite alternate; }
+@keyframes auth-card-glow { from { box-shadow: 0 24px 72px rgba(0, 5, 17, .52), inset 0 1px rgba(174, 234, 255, .1), 0 0 22px rgba(0, 158, 255, .08); } to { box-shadow: 0 24px 72px rgba(0, 5, 17, .52), inset 0 1px rgba(174, 234, 255, .1), 0 0 34px rgba(157, 55, 255, .24); } }
 .auth-card h2 { color: #f1faff; }
 .auth-card > p { color: #aac6d9; }
 .auth-card label { color: #cee6f5; }
@@ -307,9 +323,12 @@
   .auth-scene-orbit { width: 80vw; right: -12vw; top: 55%; }
   .auth-scene-orbit--two { width: 65vw; right: 0; }
   .auth-scene-glow { width: 90vw; right: -8vw; top: 35%; }
+  .auth-thorax-model { left: 55%; top: 52%; width: min(70vw, 350px); opacity: .72; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .auth-scene, .auth-scene::after, .auth-page .auth-card { animation: none; }
   .auth-scene-lungs, .auth-scene-orbit, .auth-scene-glow, .auth-topographic-lines, .auth-map-pin { transition: none; }
+  .auth-thorax-model { animation: none; transform: translate(-50%, -50%); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 
