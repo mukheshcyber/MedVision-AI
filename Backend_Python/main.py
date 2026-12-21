@@ -194,12 +194,36 @@ async def create_report_draft(data: ReportRequest):
                     detail="Score must be between 0 and 1"
                 )
 
-        report = await run_in_threadpool(
-            generate_report,
-            data.findings_scores,
-            data.patient_id,
-            data.scan_date
-        )
+        try:
+            report = await run_in_threadpool(
+                generate_report,
+                data.findings_scores,
+                data.patient_id,
+                data.scan_date
+            )
+            report["generation_mode"] = "ai"
+        except Exception as error:
+            # Keep report drafting available when the external language model is
+            # offline, rate-limited, misconfigured, or returns an invalid response.
+            print("Report model failed; returning educational template:", type(error).__name__)
+            report = {
+                "title": "MedVision AI Educational X-ray Report",
+                "findings": [
+                    f"The computer flagged {label.replace('_', ' ')} with an X-ray score of {float(score):.4f}. "
+                    "This score is not a chance of disease and does not confirm a diagnosis."
+                    for label, score in data.findings_scores.items()
+                ] or ["No model findings were provided for this report."],
+                "impression": (
+                    "This system does not provide a diagnosis. A qualified radiologist should review "
+                    "the original X-ray and the relevant clinical context."
+                ),
+                "limitations": (
+                    "Model scores are not probabilities or diagnoses. This educational draft may be "
+                    "incomplete and cannot replace review by a qualified health professional."
+                ),
+                "review_status": "Needs qualified review",
+                "generation_mode": "template"
+            }
 
         return {
             "status": "Draft generated",

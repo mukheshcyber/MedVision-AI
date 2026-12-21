@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import lungsVisual from "../assets/lungs-3d-visual.svg";
+import NearbyHospitals from "./NearbyHospitals";
 
 const API = "http://127.0.0.1:8000";
 const emptyForm = { name: "", age: "", gender: "", phone: "", password: "" };
 
 function PatientAuth({ children }) {
+  const authPageRef = useRef(null);
   const [patient, setPatient] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("medvisionPatient")) || null;
@@ -20,6 +23,25 @@ function PatientAuth({ children }) {
   const update = (key, value) => {
     setForm(current => ({ ...current, [key]: value }));
   };
+
+  function moveAuthScene(event) {
+    if (event.pointerType === "touch" || !authPageRef.current) return;
+    const bounds = authPageRef.current.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+    authPageRef.current.style.setProperty("--auth-rotate-y", `${x * 14}deg`);
+    authPageRef.current.style.setProperty("--auth-rotate-x", `${y * -12}deg`);
+    authPageRef.current.style.setProperty("--auth-shift-x", `${x * -18}px`);
+    authPageRef.current.style.setProperty("--auth-shift-y", `${y * -14}px`);
+  }
+
+  function resetAuthScene() {
+    if (!authPageRef.current) return;
+    authPageRef.current.style.setProperty("--auth-rotate-y", "0deg");
+    authPageRef.current.style.setProperty("--auth-rotate-x", "0deg");
+    authPageRef.current.style.setProperty("--auth-shift-x", "0px");
+    authPageRef.current.style.setProperty("--auth-shift-y", "0px");
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -73,18 +95,32 @@ function PatientAuth({ children }) {
   if (patient) return children({ patient, logout });
 
   return (
-    <div className="auth-page">
-      <header>
-        <h1>Neural Nexus Team</h1>
-        <h2>MedVision AI</h2>
-      </header>
-      <main className="auth-card">
-        <h2>{page === "register" ? "Create patient account" : "Patient login"}</h2>
-        <p>
-          {page === "register"
-            ? "Register to receive your Patient ID, then sign in to continue."
-            : "Sign in to access your patient workspace."}
-        </p>
+    <div className="auth-page" ref={authPageRef} onPointerMove={moveAuthScene} onPointerLeave={resetAuthScene}>
+      <div className="auth-scene" aria-hidden="true">
+        <div className="auth-scene-grid" />
+        <div className="auth-topographic-lines" />
+        <div className="auth-scene-orbit auth-scene-orbit--one" />
+        <div className="auth-scene-orbit auth-scene-orbit--two" />
+        <div className="auth-scene-lungs"><img src={lungsVisual} alt="" /></div>
+        <div className="auth-map-pin auth-map-pin--upper" />
+        <div className="auth-map-pin auth-map-pin--lower" />
+        <div className="auth-map-coordinate">MEDVISION · THORACIC ATLAS</div>
+        <div className="auth-scene-glow" />
+      </div>
+      <div className="auth-layout">
+        <section className="auth-hero">
+          <p className="auth-eyebrow"><span /> INTERACTIVE ANATOMY · ILLUSTRATIVE ONLY</p>
+          <h2>Clarity for every scan.</h2>
+          <p className="auth-hero-copy">A secure space for patient X-ray analysis, understandable findings, and report drafts.</p>
+          <div className="auth-hero-chip"><span className="auth-chip-pulse" /> Move your pointer to explore the 3D scene</div>
+        </section>
+        <main className="auth-card">
+          <h2>{page === "register" ? "Create patient account" : "Patient login"}</h2>
+          <p>
+            {page === "register"
+              ? "Register to receive your Patient ID, then sign in to continue."
+              : "Sign in to access your patient workspace."}
+          </p>
 
         <form onSubmit={submit}>
           {page === "register" && <>
@@ -143,7 +179,13 @@ function PatientAuth({ children }) {
         <p className="auth-note">
           Patient information is for this research demonstration. AI outputs are not a diagnosis.
         </p>
-      </main>
+        <NearbyHospitals compact />
+        </main>
+      </div>
+      <header className="auth-brand-footer">
+        <h1>MEDVISION AI</h1>
+        <h2>AI Research and Clinical Report Draft Platform</h2>
+      </header>
     </div>
   );
 }

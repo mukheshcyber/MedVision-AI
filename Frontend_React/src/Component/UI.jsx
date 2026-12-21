@@ -118,6 +118,7 @@ function UI({ currentPatient }) {
   const [draftId, setDraftId] = useState(null);
   const [draftSaved, setDraftSaved] = useState(false);
   const [draftSaveMessage, setDraftSaveMessage] = useState("");
+  const [draftGenerationNote, setDraftGenerationNote] = useState("");
   const [savedDrafts, setSavedDrafts] = useState([]);
   const [heatmapLabel, setHeatmapLabel] = useState("");
   const [heatmapUrl, setHeatmapUrl] = useState("");
@@ -328,6 +329,7 @@ function UI({ currentPatient }) {
 
     setLoading(true);
     setError("");
+    setDraftGenerationNote("");
 
     try {
       const response = await fetch(
@@ -354,6 +356,9 @@ function UI({ currentPatient }) {
       }
 
       const report = data.report;
+      setDraftGenerationNote(report.generation_mode === "template"
+        ? "Draft created with the built-in educational template because the AI report service was unavailable."
+        : "Draft generated. A qualified radiologist should review it.");
       const scoredFindingLines = Object.entries(result.findings_scores)
         .sort((a, b) => Number(b[1]) - Number(a[1]))
         .map(([label, score]) =>
@@ -520,11 +525,6 @@ function UI({ currentPatient }) {
 
   return (
     <div className="app">
-
-      <header>
-        <h1>MedVision AI</h1>
-        <p>AI Research and Clinical Report Draft Platform</p>
-      </header>
 
       <main>
 
@@ -713,6 +713,7 @@ function UI({ currentPatient }) {
             >
               {loading ? "Generating report draft..." : "Generate Report Draft"}
             </button>
+            {draftGenerationNote && <p className="warning" role="status">{draftGenerationNote}</p>}
           </section>
         )}
 
