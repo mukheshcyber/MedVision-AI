@@ -2,24 +2,24 @@
 
 :root {
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
-  color: #18364a;
-  background: #f2f7f8;
+  color: #e6f5ff;
+  background: #04111f;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --ink: #18364a;
-  --muted: #647b89;
-  --teal: #138b83;
-  --blue: #286b91;
-  --violet: #547f9c;
-  --coral: #d17a58;
-  --line: #dce7eb;
+  --ink: #e9f6ff;
+  --muted: #a4bfd2;
+  --teal: #05c9ec;
+  --blue: #1688ff;
+  --violet: #8d9cff;
+  --coral: #ff7185;
+  --line: rgba(54, 177, 236, .3);
   font-size: 16px;
 }
 
 * { box-sizing: border-box; }
 html { min-width: 320px; min-height: 100%; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background-color: #eaf1f3; background-image: linear-gradient(rgba(235, 244, 246, .58), rgba(235, 244, 246, .58)), url("./assets/doctor-xray-background.jpeg"); background-repeat: no-repeat; background-position: center; background-size: cover; background-attachment: fixed; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background-color: #04111f; background-image: radial-gradient(ellipse at 72% 40%, rgba(0, 123, 219, .3), transparent 48%), linear-gradient(115deg, rgba(2, 11, 23, .94) 12%, rgba(3, 19, 36, .78) 62%, rgba(3, 15, 32, .72)), url("./assets/lungs-3d-visual.svg"); background-repeat: no-repeat; background-position: center, center, right 2vw center; background-size: cover, cover, min(70vw, 880px) auto; background-attachment: fixed; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 #root { width: 100%; min-height: 100vh; }

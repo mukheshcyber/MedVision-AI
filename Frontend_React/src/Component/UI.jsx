@@ -53,6 +53,13 @@ const findingEducation = {
   Hernia: "Tissue from the abdomen may move through an opening into the chest. This is one possible meaning of the X-ray label."
 };
 
+const heatmapFindings = [
+  "Cardiomegaly", "Lung Opacity", "Effusion", "Atelectasis", "Consolidation",
+  "Lung Lesion", "Mass", "Nodule", "Fibrosis", "Enlarged Cardiomediastinum",
+  "Pneumothorax", "Infiltration", "Emphysema", "Pleural Thickening", "Fracture",
+  "Edema", "Pneumonia"
+];
+
 const explainFinding = label => plainLanguageFinding[label]
   || "The computer marked this area for a radiologist to review.";
 
@@ -115,6 +122,7 @@ function UI({ currentPatient }) {
   const [heatmapLabel, setHeatmapLabel] = useState("");
   const [heatmapUrl, setHeatmapUrl] = useState("");
   const [heatmapLoading, setHeatmapLoading] = useState(false);
+  const [heatmapError, setHeatmapError] = useState("");
   const [telugu, setTelugu] = useState(false);
 
   const [patients, setPatients] = useState([]);
@@ -280,9 +288,7 @@ function UI({ currentPatient }) {
         );
       }
 
-      setScanSaveMessage(
-        `Scan saved successfully! Scan ID: ${saveData.scan_id}`
-      );
+      setScanSaveMessage("Scan saved successfully.");
 
     } catch (err) {
       setError(err.message);
@@ -294,7 +300,7 @@ function UI({ currentPatient }) {
   const generateHeatmap = async () => {
     if (!file || !heatmapLabel) return;
     setHeatmapLoading(true);
-    setError("");
+    setHeatmapError("");
     setHeatmapUrl("");
     try {
       const formData = new FormData();
@@ -310,7 +316,7 @@ function UI({ currentPatient }) {
       }
       setHeatmapUrl(URL.createObjectURL(await response.blob()));
     } catch (err) {
-      setError(err.message);
+      setHeatmapError(err.message);
     } finally {
       setHeatmapLoading(false);
     }
@@ -577,6 +583,7 @@ function UI({ currentPatient }) {
               setDraft(null);
               setHeatmapUrl("");
               setHeatmapLabel("");
+              setHeatmapError("");
               setError("");
               setScanSaveMessage("");
             }}
@@ -595,6 +602,45 @@ function UI({ currentPatient }) {
             <p className="success">
               {scanSaveMessage}
             </p>
+          )}
+
+          {result && (
+            <section className="heatmap-workspace" aria-label="X-ray heat map">
+              <h3>{telugu ? "ఎక్స్-రే హీట్ మ్యాప్" : "X-ray heat maps"}</h3>
+              <p className="xray-preview-note">
+                {telugu ? "సూచనను ఎంచుకుని, ఈ ఎక్స్-రేలో మోడల్ దృష్టిని చూడండి." : "Choose an abnormality to view the model’s attention on this X-ray."}
+              </p>
+              <div className="heatmap-controls">
+                <label htmlFor="heatmap-finding">{telugu ? "సూచనను ఎంచుకోండి" : "Abnormality"}</label>
+                <select id="heatmap-finding" value={heatmapLabel} disabled={heatmapLoading}
+                  onChange={event => {
+                    setHeatmapLabel(event.target.value);
+                    setHeatmapUrl("");
+                  }}>
+                  <option value="">{telugu ? "ఎంచుకోండి" : "Select an abnormality"}</option>
+                  {heatmapFindings.map(label => (
+                    <option value={label} key={label}>{findingName(label)}</option>
+                  ))}
+                </select>
+                <button type="button" onClick={generateHeatmap} disabled={heatmapLoading || !heatmapLabel}>
+                  {heatmapLoading ? "Generating heat map..." : "Show heat map"}
+                </button>
+              </div>
+
+              {heatmapUrl && (
+                <figure className="heatmap-result">
+                  <figcaption>{telugu ? "మోడల్ దృష్టి చూపే సుమారు ప్రాంతం" : "Approximate model attention"}: {findingName(heatmapLabel)}</figcaption>
+                  <img src={heatmapUrl} alt={`X-ray heat map showing approximate model attention for ${heatmapLabel}`} />
+                  <p className="xray-preview-note">
+                    {telugu
+                      ? "రంగులు మోడల్ దృష్టి ప్రాంతాలను మాత్రమే సూచిస్తాయి; అవి వ్యాధి హద్దులు లేదా నిర్ధారణ కావు."
+                      : "Color indicates approximate model attention. It does not mark disease boundaries or confirm a diagnosis."}
+                  </p>
+                </figure>
+              )}
+              {heatmapError && <p className="error" role="alert">{heatmapError}</p>}
+              {heatmapLoading && <p className="heatmap-progress" role="status">Generating this heat map… You can generate or edit the report while it runs.</p>}
+            </section>
           )}
         </section>
 
@@ -644,34 +690,6 @@ function UI({ currentPatient }) {
               </a>
             </details>
 
-            <div className="heatmap-controls">
-              <label htmlFor="heatmap-finding">{telugu ? "ఏ సూచనను చిత్రంలో చూడాలి" : "Choose a finding to trace"}</label>
-              <select id="heatmap-finding" value={heatmapLabel} disabled={heatmapLoading}
-                onChange={event => {
-                  setHeatmapLabel(event.target.value);
-                  setHeatmapUrl("");
-                }}>
-                {Object.keys(result.findings_scores).map(label => (
-                  <option value={label} key={label}>{findingName(label)}</option>
-                ))}
-              </select>
-              <button type="button" onClick={generateHeatmap} disabled={heatmapLoading || !heatmapLabel}>
-                {heatmapLoading ? "Tracing model attention..." : "Trace X-ray attention"}
-              </button>
-            </div>
-
-            {heatmapUrl && (
-              <figure className="heatmap-result">
-                <figcaption>{telugu ? "మోడల్ దృష్టి చూపే సుమారు ప్రాంతం" : "Approximate model attention trace"}: {findingName(heatmapLabel)}</figcaption>
-                <img src={heatmapUrl} alt={`X-ray overlay showing model attention for ${heatmapLabel}`} />
-                <p className="xray-preview-note">
-                  {telugu
-                    ? "వెచ్చని రంగులు ఈ ఫలితంపై మోడల్ దృష్టి పెట్టిన ప్రాంతాలను చూపుతాయి. తెల్లటి గీత ఎక్కువ దృష్టి ఉన్న ప్రాంతాన్ని సుమారుగా చూపుతుంది; ఇది వ్యాధి హద్దు కాదు."
-                    : "Warm colors show areas that influenced this model output; the white outline traces stronger attention. These marks are approximate model attention, not disease boundaries or proof that disease is present."}
-                </p>
-              </figure>
-            )}
-
             <details className="all-findings">
               <summary>{telugu ? `మొత్తం ${rankedFindings.length} సూచనలు మరియు స్కోర్లు చూపించు` : `Show all ${rankedFindings.length} findings and scores`}</summary>
               {rankedFindings.map(
@@ -693,7 +711,7 @@ function UI({ currentPatient }) {
               onClick={generateDraft}
               disabled={loading}
             >
-              Generate Report Draft
+              {loading ? "Generating report draft..." : "Generate Report Draft"}
             </button>
           </section>
         )}

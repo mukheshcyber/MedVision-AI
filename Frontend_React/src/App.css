@@ -77,6 +77,11 @@
 .heatmap-controls label { flex-basis: 100%; margin: 0 !important; }
 .heatmap-controls select { flex: 1 1 220px; width: auto; }
 .heatmap-controls button { margin: 0; }
+.heatmap-workspace { margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(54, 150, 198, .28); }
+.heatmap-workspace h3 { margin: 0; color: #eff9ff; }
+.heatmap-workspace .heatmap-result { margin-top: 12px; }
+.heatmap-workspace .heatmap-result img { max-height: 520px; }
+.heatmap-progress { color: #78e8ff; font-size: 13px; }
 .heatmap-result { margin: 18px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafd; }
 .heatmap-result figcaption { margin-bottom: 10px; color: #455a72; font-weight: 700; }
 .heatmap-result img { display: block; width: 100%; max-height: 600px; object-fit: contain; border-radius: 8px; background: #111827; }
@@ -121,3 +126,83 @@
   .app > header:not(.workspace-header) { min-height: 132px; background-position: center, right center; background-size: cover, auto 155%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+/* Neon imaging workspace inspired by the supplied dashboard reference. */
+.workspace-header {
+  min-height: clamp(66px, 8vh, 88px);
+  color: #e8f8ff;
+  background: rgba(3, 18, 34, .84);
+  border-bottom: 1px solid rgba(0, 196, 255, .36);
+  box-shadow: 0 8px 28px rgba(0, 8, 20, .25);
+  backdrop-filter: blur(16px);
+}
+.workspace-header p { color: #b2d3e7; }
+.workspace-header button { color: #d9f5ff; background: rgba(9, 55, 86, .8); border-color: rgba(44, 189, 246, .45); }
+.workspace-header button:hover { background: rgba(13, 91, 137, .9); }
+.app > header:not(.workspace-header) {
+  min-height: clamp(150px, 22vh, 220px);
+  display: flex; flex-direction: column; justify-content: center;
+  background-color: rgba(2, 14, 30, .62);
+  background-image: linear-gradient(90deg, rgba(2, 13, 28, .9), rgba(3, 26, 49, .52) 58%, rgba(2, 13, 28, .16)), url("./assets/lungs-3d-visual.svg");
+  background-position: center, right clamp(8px, 8vw, 130px) center;
+  background-size: cover, auto 150%;
+  border-bottom: 1px solid rgba(0, 203, 255, .62);
+  box-shadow: 0 12px 36px rgba(0, 153, 255, .12);
+}
+.app > header h1 { border-left-color: #13dcff; background: transparent; text-shadow: 0 0 22px rgba(0, 196, 255, .55); }
+.app > header p { color: #bfeaff; background: transparent; }
+.app main { width: min(1500px, calc(100% - clamp(24px, 5vw, 88px))); gap: 10px clamp(14px, 2vw, 28px); margin-top: clamp(18px, 3vh, 34px); }
+.card {
+  color: #dcefff;
+  background: linear-gradient(145deg, rgba(5, 27, 49, .92), rgba(3, 17, 34, .91));
+  border-color: rgba(45, 171, 230, .35);
+  border-radius: 16px;
+  box-shadow: 0 14px 38px rgba(0, 5, 16, .36), inset 0 1px rgba(145, 223, 255, .08), 0 0 20px rgba(0, 158, 255, .055);
+  backdrop-filter: blur(14px);
+}
+.card:hover { border-color: rgba(0, 203, 255, .55); box-shadow: 0 18px 44px rgba(0, 5, 16, .43), 0 0 24px rgba(0, 158, 255, .09); }
+.card h2, .card h3 { color: #eff9ff; }
+.card label { color: #b8d6e9; }
+.card input, .card textarea, .card select {
+  color: #e6f6ff; background: rgba(2, 15, 29, .84); border-color: rgba(68, 158, 208, .42);
+}
+.card input::placeholder, .card textarea::placeholder { color: #8eacc0; }
+.card input:focus, .card textarea:focus, .card select:focus { outline-color: rgba(0, 201, 242, .22); border-color: #16cffa; }
+.card input[type=file]::file-selector-button { padding: 8px 12px; color: #dff9ff; background: #0a466d; border: 1px solid #168cc1; border-radius: 7px; }
+.card button, .auth-card form button { color: #001525; background: linear-gradient(110deg, #09c4ef, #168bff); box-shadow: 0 4px 18px rgba(0, 167, 255, .25); }
+.card button:hover, .auth-card form button:hover { background: linear-gradient(110deg, #47ddf8, #4ba6ff); box-shadow: 0 6px 22px rgba(0, 188, 255, .36); }
+.language-toggle { color: #baf6ff !important; background: rgba(0, 120, 158, .22) !important; border-color: rgba(0, 208, 240, .48) !important; }
+.language-toggle:hover { background: rgba(0, 144, 185, .32) !important; }
+.card hr { border-top-color: rgba(54, 150, 198, .28); }
+.card pre, .card > div:has(> p > strong), .finding, .flagged-finding, .disease-info, .heatmap-result, .xray-preview figure {
+  color: #d9edfa; background: rgba(3, 20, 38, .82); border-color: rgba(50, 149, 198, .3);
+}
+.flagged-finding { border-left-color: #08c9e9; }
+.flagged-finding p, .disease-info-intro, .disease-info-grid p, .xray-preview-note { color: #a9c3d5; }
+.flagged-finding > strong, .finding strong { color: #55ddf3; }
+.disease-info-grid article { background: rgba(12, 51, 76, .7); }
+.all-findings summary, .disease-info > summary { color: #54dafa; }
+.xray-preview figcaption, .heatmap-result figcaption { color: #c4efff; }
+.xray-preview figure > img:not(.thermal-source), .thermal-canvas, .heatmap-result img {
+  border: 1px solid rgba(17, 179, 240, .46);
+  box-shadow: 0 12px 32px rgba(0, 4, 15, .5), 0 0 20px rgba(0, 176, 255, .14);
+}
+.xray-preview figure > img:not(.thermal-source) { transition: transform .22s ease, box-shadow .22s ease; }
+.xray-preview figure > img:not(.thermal-source):hover { transform: perspective(900px) rotateY(-2deg) translateY(-2px); box-shadow: 0 18px 38px rgba(0, 4, 15, .55), 0 0 25px rgba(0, 195, 255, .22); }
+.warning { color: #d8f3ff; background: rgba(11, 51, 77, .74); border-color: rgba(52, 171, 216, .36); }
+.error { color: #ffd5da; background: rgba(112, 23, 46, .52); border: 1px solid rgba(255, 99, 127, .45); }
+.success { color: #59e6c3; }
+.auth-page { background: rgba(2, 13, 26, .7); }
+.auth-page header { background: rgba(3, 22, 40, .92); border-color: #08c9e9; }
+.auth-card { color: #e6f5ff; background: rgba(4, 25, 46, .95); border-color: rgba(45, 171, 230, .4); box-shadow: 0 18px 46px rgba(0, 5, 16, .5); }
+.auth-card h2 { color: #eff9ff; }
+.auth-card input { color: #e6f6ff; background: rgba(2, 15, 29, .84); border-color: rgba(68, 158, 208, .42); }
+.auth-switch, .disease-info a { color: #54dafa; }
+.auth-note { color: #a9c3d5; }
+@media (max-width: 700px) {
+  .app > header:not(.workspace-header) { background-position: center, right -40px center; background-size: cover, auto 120%; }
+  .app main { width: calc(100% - 28px); }
+}
+@media (max-width: 420px) {
+  .app > header:not(.workspace-header) { background-position: center, right -75px center; background-size: cover, auto 105%; }
+}

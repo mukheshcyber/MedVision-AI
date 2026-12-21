@@ -125,11 +125,20 @@ function PatientDashboard({ patient: currentPatient, showRegistration = true }) 
           </p>
 
           <button
-            onClick={() =>
-              loadPatientHistory(patient.patient_id)
-            }
+            type="button"
+            aria-expanded={selectedId === patient.patient_id}
+            onClick={() => {
+              if (selectedId === patient.patient_id) {
+                setSelectedId("");
+                setScans([]);
+                setReports([]);
+                setMessage("");
+                return;
+              }
+              loadPatientHistory(patient.patient_id);
+            }}
           >
-            View History
+            {selectedId === patient.patient_id ? "Close History" : "View History"}
           </button>
         </div>
       ))}
