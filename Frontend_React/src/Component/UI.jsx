@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import "./UI.css";
 import ThermalXrayPreview from "./ThermalXrayPreview";
 import ReferenceComparison from "./ReferenceComparison";
@@ -54,13 +54,6 @@ const findingEducation = {
   Pneumonia: "An infection in lung tissue. A model score is not enough to tell whether someone has pneumonia.",
   Hernia: "Tissue from the abdomen may move through an opening into the chest. This is one possible meaning of the X-ray label."
 };
-
-const heatmapFindings = [
-  "Cardiomegaly", "Lung Opacity", "Effusion", "Atelectasis", "Consolidation",
-  "Lung Lesion", "Mass", "Nodule", "Fibrosis", "Enlarged Cardiomediastinum",
-  "Pneumothorax", "Infiltration", "Emphysema", "Pleural Thickening", "Fracture",
-  "Edema", "Pneumonia"
-];
 
 async function looksLikeColorPhoto(file) {
   const imageUrl = URL.createObjectURL(file);
@@ -150,10 +143,6 @@ function UI({ currentPatient }) {
   const [draftSaveMessage, setDraftSaveMessage] = useState("");
   const [draftGenerationNote, setDraftGenerationNote] = useState("");
   const [savedDrafts, setSavedDrafts] = useState([]);
-  const [heatmapLabel, setHeatmapLabel] = useState("");
-  const [heatmapUrl, setHeatmapUrl] = useState("");
-  const [heatmapLoading, setHeatmapLoading] = useState(false);
-  const [heatmapError, setHeatmapError] = useState("");
   const [telugu, setTelugu] = useState(false);
 
   const [patients, setPatients] = useState([]);
@@ -179,9 +168,6 @@ function UI({ currentPatient }) {
     setFile(null);
     setResult(null);
     setDraft(null);
-    setHeatmapUrl("");
-    setHeatmapLabel("");
-    setHeatmapError("");
     setError("");
     setScanSaveMessage("");
     if (!selectedFile) return;
@@ -194,7 +180,7 @@ function UI({ currentPatient }) {
   };
 
   // Load registered patients
-  const loadPatients = async () => {
+  const loadPatients = useCallback(async () => {
     try {
       const response = await fetch(`${API}/api/patients`);
 
@@ -229,26 +215,19 @@ function UI({ currentPatient }) {
     } catch (err) {
       setError(err.message);
     }
-  };
+  }, [currentPatient, patientId]);
 
   useEffect(() => {
-    loadPatients();
-  }, []);
+    void (async () => { await loadPatients(); })();
+  }, [loadPatients]);
 
   useEffect(() => {
-    if (!patientId) {
-      setSavedDrafts([]);
-      return;
-    }
+    if (!patientId) return;
     fetch(`${API}/api/patients/${patientId}/reports`)
       .then(response => response.ok ? response.json() : [])
       .then(reports => setSavedDrafts(reports.filter(report => report.status === "draft")))
       .catch(() => setSavedDrafts([]));
   }, [patientId]);
-
-  useEffect(() => () => {
-    if (heatmapUrl) URL.revokeObjectURL(heatmapUrl);
-  }, [heatmapUrl]);
 
   // Change selected patient
   const handlePatientChange = (id) => {
@@ -264,8 +243,6 @@ function UI({ currentPatient }) {
     setDraftId(null);
     setDraftSaved(false);
     setDraftSaveMessage("");
-    setHeatmapUrl("");
-    setHeatmapLabel("");
     setScanSaveMessage("");
     setError("");
   };
@@ -292,7 +269,6 @@ function UI({ currentPatient }) {
     setDraftId(null);
     setDraftSaved(false);
     setDraftSaveMessage("");
-    setHeatmapUrl("");
     setScanSaveMessage("");
 
     try {
@@ -311,9 +287,6 @@ function UI({ currentPatient }) {
         throw new Error(data.detail || "Analysis failed");
       }
 
-      const topFinding = Object.entries(data.findings_scores)
-        .sort((a, b) => Number(b[1]) - Number(a[1]))[0];
-      setHeatmapLabel(topFinding?.[0] || "");
       setResult(data);
 
       // Save scan in database
@@ -349,31 +322,6 @@ function UI({ currentPatient }) {
       setError(err.message);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const generateHeatmap = async () => {
-    if (!file || !heatmapLabel) return;
-    setHeatmapLoading(true);
-    setHeatmapError("");
-    setHeatmapUrl("");
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("pathology", heatmapLabel);
-      const response = await fetch(`${API}/api/analyze/heatmap`, {
-        method: "POST",
-        body: formData
-      });
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.detail || "Heat map generation failed");
-      }
-      setHeatmapUrl(URL.createObjectURL(await response.blob()));
-    } catch (err) {
-      setHeatmapError(err.message);
-    } finally {
-      setHeatmapLoading(false);
     }
   };
 
@@ -651,6 +599,15 @@ function UI({ currentPatient }) {
 
         </section>
 
+        <section className="card upload-guide-card">
+
+          <h2>Quick guide</h2>
+          <div className="upload-guide-step"><span>01</span><p><strong>Select an X-ray</strong><br />Choose a clear chest image in JPG, JPEG, or PNG format.</p></div>
+          <div className="upload-guide-step"><span>02</span><p><strong>Analyze the image</strong><br />MedVision AI will show model findings and available heatmaps.</p></div>
+          <div className="upload-guide-step"><span>03</span><p><strong>Review with a doctor</strong><br />AI results are educational estimates, not a diagnosis.</p></div>
+          <p className="upload-guide-note">For best readability, use a full chest X-ray image without cropping or heavy edits.</p>
+        </section>
+
         {/* AI Results */}
         {result && (
           <section className="card">
@@ -678,16 +635,14 @@ function UI({ currentPatient }) {
               )) : <p>No significant abnormality detected by the model at its reference cutoff.</p>}
             </div>
 
-            <section className="possible-conditions" aria-labelledby="possible-conditions-title">
-              <h3 id="possible-conditions-title">Possible related diseases and conditions</h3>
+            <details className="possible-conditions">
+              <summary>Possible related conditions and score details</summary>
               <p className="disease-info-intro">
-                These are examples of conditions that may be associated with a finding. They are not diagnoses. Model scores are not disease probabilities or clinical normal ranges.
-              </p>
-              <p className="disease-info-intro">
+                Examples only; these are not diagnoses or disease probabilities.
                 {Object.keys(result.reference_cutoffs || {}).length > 0
-                  ? "Model reference cutoff: 0.5000. The published TorchXRayVision operating point is normalized to 0.5 for each supported label; this is a model comparison point, not a medical threshold."
-                  : "No validated reference cutoff is available for the active model checkpoint, so scores are shown without a cutoff comparison."}
-                {Object.keys(result.reference_cutoffs || {}).length > 0 && <> <a href="https://github.com/mlmed/torchxrayvision/blob/main/torchxrayvision/models.py" target="_blank" rel="noreferrer">View model reference</a></>}
+                  ? " The 0.5000 reference cutoff compares model output; it is not a medical threshold."
+                  : " No validated cutoff is available for the active model."}
+                {Object.keys(result.reference_cutoffs || {}).length > 0 && <> <a href="https://github.com/mlmed/torchxrayvision/blob/main/torchxrayvision/models.py" target="_blank" rel="noreferrer">Model reference</a></>}
               </p>
               <div className="possible-conditions-list">
                 {rankedFindings.map(([label, score]) => (
@@ -705,7 +660,7 @@ function UI({ currentPatient }) {
                   </article>
                 ))}
               </div>
-            </section>
+            </details>
 
             <details className="disease-info">
               <summary>{telugu ? "ఈ సూచనలు మరియు పరిస్థితుల గురించి" : "About these possible findings and conditions"}</summary>
@@ -836,3 +791,9 @@ function UI({ currentPatient }) {
 }
 
 export default UI;
+
+
+
+
+
+

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const API = "http://127.0.0.1:8000";
 
@@ -17,17 +17,17 @@ function PatientDashboard({ patient: currentPatient, showRegistration = true }) 
     phone: ""
   });
 
-  async function loadPatients() {
+  const loadPatients = useCallback(async () => {
     const response = await fetch(`${API}/api/patients`);
     const data = await response.json();
     setPatients(currentPatient
       ? data.filter(patient => patient.patient_id === currentPatient.patient_id)
       : data);
-  }
+  }, [currentPatient]);
 
   useEffect(() => {
-    loadPatients();
-  }, []);
+    void (async () => { await loadPatients(); })();
+  }, [loadPatients]);
 
   async function registerPatient(e) {
     e.preventDefault();

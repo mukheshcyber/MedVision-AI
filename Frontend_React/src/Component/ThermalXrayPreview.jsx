@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const palette = [
   [0, [8, 12, 48]],
@@ -22,16 +22,12 @@ function colorFor(level) {
 }
 
 function ThermalXrayPreview({ file }) {
-  const [imageUrl, setImageUrl] = useState("");
-  const [thermalReady, setThermalReady] = useState(false);
+  const imageUrl = useMemo(() => file ? URL.createObjectURL(file) : "", [file]);
+  const [thermalReadyUrl, setThermalReadyUrl] = useState("");
 
   useEffect(() => {
-    if (!file) return undefined;
-    const url = URL.createObjectURL(file);
-    setImageUrl(url);
-    setThermalReady(false);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    if (imageUrl) return () => URL.revokeObjectURL(imageUrl);
+  }, [imageUrl]);
 
   const createThermalView = image => {
     const canvas = document.getElementById("thermal-xray-canvas");
@@ -56,7 +52,7 @@ function ThermalXrayPreview({ file }) {
       pixels.data[index + 2] = blue;
     }
     context.putImageData(pixels, 0, 0);
-    setThermalReady(true);
+    setThermalReadyUrl(imageUrl);
   };
 
   if (!imageUrl) return null;
@@ -78,7 +74,7 @@ function ThermalXrayPreview({ file }) {
           />
           <canvas
             id="thermal-xray-canvas"
-            className={thermalReady ? "thermal-canvas" : "thermal-canvas thermal-pending"}
+            className={thermalReadyUrl === imageUrl ? "thermal-canvas" : "thermal-canvas thermal-pending"}
             aria-label="Thermal-style rendering of the X-ray"
           />
         </figure>
