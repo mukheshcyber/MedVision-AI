@@ -7,6 +7,7 @@ const emptyForm = { name: "", age: "", gender: "", phone: "", password: "" };
 
 function PatientAuth({ children }) {
   const authPageRef = useRef(null);
+  const loginVideoRef = useRef(null);
   const [patient, setPatient] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("medvisionPatient")) || null;
@@ -96,6 +97,7 @@ function PatientAuth({ children }) {
 
   return (
     <div className="auth-page" ref={authPageRef} onPointerMove={moveAuthScene} onPointerLeave={resetAuthScene}>
+      <video ref={loginVideoRef} className="auth-login-video is-playing" src="/medvision-login.webm" muted loop autoPlay playsInline aria-hidden="true" />
       <div className="auth-scene" aria-hidden="true">
         <div className="auth-scene-grid" />
         <div className="auth-topographic-lines" />
@@ -112,7 +114,6 @@ function PatientAuth({ children }) {
           <p className="auth-eyebrow"><span /> INTERACTIVE ANATOMY · ILLUSTRATIVE ONLY</p>
           <h2>Clarity for every scan.</h2>
           <p className="auth-hero-copy">A secure space for patient X-ray analysis, understandable findings, and report drafts.</p>
-          <div className="auth-hero-chip"><span className="auth-chip-pulse" /> Move your pointer to explore the 3D scene</div>
         </section>
         <main className="auth-card">
           <h2>{page === "register" ? "Create patient account" : "Patient login"}</h2>

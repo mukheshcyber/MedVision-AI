@@ -168,6 +168,9 @@ function UI({ currentPatient }) {
   const rankedFindings = result
     ? Object.entries(result.findings_scores).sort((a, b) => Number(b[1]) - Number(a[1]))
     : [];
+  const detectedFindings = rankedFindings.filter(([label, score]) =>
+    result?.reference_cutoffs?.[label] !== undefined && Number(score) >= Number(result.reference_cutoffs[label])
+  );
   const findingName = label => telugu ? teluguFindingInfo[label]?.name || label : label.replaceAll("_", " ");
   const findingShort = label => telugu ? teluguFindingInfo[label]?.short || explainFinding(label) : explainFinding(label);
 
@@ -664,15 +667,15 @@ function UI({ currentPatient }) {
               : "These are the model’s findings, ranked from higher X-ray score to lower. They are not confirmed diseases, and scores are not chances of illness."}</p>
 
             <div className="flagged-findings">
-              {rankedFindings.slice(0, 5).map(([label, score]) => (
+              {detectedFindings.length ? detectedFindings.map(([label, score]) => (
                 <article className="flagged-finding" key={label}>
                   <div>
                     <h3>{findingName(label)}</h3>
                     <p>{findingShort(label)}</p>
                   </div>
-                  <strong>{telugu ? "ఎక్స్-రే స్కోరు" : "X-ray score"}: {Number(score).toFixed(4)}</strong>
+                  <strong>{telugu ? "ఎక్స్-రే స్కోరు" : "Model score"}: {Number(score).toFixed(4)}</strong>
                 </article>
-              ))}
+              )) : <p>No significant abnormality detected by the model at its reference cutoff.</p>}
             </div>
 
             <section className="possible-conditions" aria-labelledby="possible-conditions-title">
@@ -736,8 +739,7 @@ function UI({ currentPatient }) {
             </details>
 
             <p className="warning">
-              This is a computer-made estimate, not a diagnosis. A high or low score cannot prove that a disease is present or absent.
-              Only a qualified health professional can interpret the X-ray.
+              AI findings are estimates, not a real diagnosis. Please consult a doctor or qualified radiologist to interpret the X-ray.
             </p>
 
             <button
