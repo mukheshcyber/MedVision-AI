@@ -1,0 +1,13 @@
+
+fastapi
+uvicorn
+python-multipart
+pillow
+sqlalchemy
+reportlab
+python-dotenv
+google-genai
+pydantic
+torch
+torchxrayvision
+numpy

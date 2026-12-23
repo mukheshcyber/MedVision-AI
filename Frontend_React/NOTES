@@ -1,0 +1,6 @@
+[Change Folder]
+$ cd Frontend_React
+
+[Run React Website]
+$ npm run dev
+http://localhost:5173/

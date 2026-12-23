@@ -1,0 +1,312 @@
+.counter {
+  font-size: 16px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 2px solid transparent;
+  transition: border-color 0.3s;
+  margin-bottom: 24px;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.hero {
+  position: relative;
+
+  .base,
+  .framework,
+  .vite {
+    inset-inline: 0;
+    margin: 0 auto;
+  }
+
+  .base {
+    width: 170px;
+    position: relative;
+    z-index: 0;
+  }
+
+  .framework,
+  .vite {
+    position: absolute;
+  }
+
+  .framework {
+    z-index: 1;
+    top: 34px;
+    height: 28px;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
+      scale(1.4);
+  }
+
+  .vite {
+    z-index: 0;
+    top: 107px;
+    height: 26px;
+    width: auto;
+    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
+      scale(0.8);
+  }
+}
+
+#center {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  place-content: center;
+  place-items: center;
+  flex-grow: 1;
+
+  @media (max-width: 1024px) {
+    padding: 32px 20px 24px;
+    gap: 18px;
+  }
+}
+
+#next-steps {
+  display: flex;
+  border-top: 1px solid var(--border);
+  text-align: left;
+
+  & > div {
+    flex: 1 1 0;
+    padding: 32px;
+    @media (max-width: 1024px) {
+      padding: 24px 20px;
+    }
+  }
+
+  .icon {
+    margin-bottom: 16px;
+    width: 22px;
+    height: 22px;
+  }
+
+  @media (max-width: 1024px) {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+#docs {
+  border-right: 1px solid var(--border);
+
+  @media (max-width: 1024px) {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+#next-steps ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  margin: 32px 0 0;
+
+  .logo {
+    height: 18px;
+  }
+
+  a {
+    color: var(--text-h);
+    font-size: 16px;
+    border-radius: 6px;
+    background: var(--social-bg);
+    display: flex;
+    padding: 6px 12px;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: box-shadow 0.3s;
+
+    &:hover {
+      box-shadow: var(--shadow);
+    }
+    .button-icon {
+      height: 18px;
+      width: 18px;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+
+    li {
+      flex: 1 1 calc(50% - 8px);
+    }
+
+    a {
+      width: 100%;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+  }
+}
+
+#spacer {
+  height: 88px;
+  border-top: 1px solid var(--border);
+  @media (max-width: 1024px) {
+    height: 48px;
+  }
+}
+
+.ticks {
+  position: relative;
+  width: 100%;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: -4.5px;
+    border: 5px solid transparent;
+  }
+
+  &::before {
+    left: 0;
+    border-left-color: var(--border);
+  }
+  &::after {
+    right: 0;
+    border-right-color: var(--border);
+  }
+}
+
+
+
+header {
+  background-color: #12345a !important;
+  color: #ffffff !important;
+  padding: 25px;
+  text-align: center;
+}
+
+header h1 {
+  color: #ffffff !important;
+  font-size: 36px;
+  font-weight: bold;
+  margin: 20px 0;
+}
+
+
+.clinical-chat {
+  margin-top: 25px;
+}
+
+.clinical-chat input,
+.clinical-chat textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.clinical-chat button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.clinical-chat button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.chat-messages {
+  margin: 15px 0;
+}
+
+.chat-message {
+  padding: 15px;
+  margin: 12px 0;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  color: #9a6700;
+}
+
+.error {
+  color: #d32f2f;
+}
+
+.auth-page {
+  min-height: 100vh;
+  background: #f2f6fb;
+}
+
+.auth-page header h1 { margin: 0; font-size: 25px; }
+.auth-card {
+  width: min(440px, calc(100% - 36px));
+  box-sizing: border-box;
+  margin: 42px auto;
+  padding: 28px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #17385a18;
+}
+.auth-card h2 { margin-top: 0; color: #12345a; }
+.auth-card form { display: grid; gap: 14px; }
+.auth-card label { display: grid; gap: 6px; font-weight: 600; }
+.auth-card input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #c7d1dc;
+  border-radius: 6px;
+  font: inherit;
+}
+.auth-card form button, .workspace-header button {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 6px;
+  color: white;
+  background: #1479d0;
+  cursor: pointer;
+}
+.auth-card form button:disabled { opacity: .65; }
+.auth-switch { margin-top: 14px; border: 0; padding: 5px 0; color: #1269ad; background: none; cursor: pointer; }
+.auth-message { overflow-wrap: anywhere; }
+.auth-note { margin: 20px 0 0; color: #687786; font-size: 13px; }
+.workspace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background-color: #12345a !important;
+  background-image: radial-gradient(circle at 12% 30%, #4d83b744 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 70%, #4d83b733 0 3px, transparent 4px),
+    linear-gradient(115deg, #12345a, #174875, #12345a) !important;
+  background-size: 42px 42px, 58px 58px, 220% 100%;
+  animation: medvision-header-shift 22s ease-in-out infinite alternate;
+}
+.workspace-shell {
+  min-height: 100vh;
+  background-color: #eaf2fa;
+  background-image:
+    radial-gradient(ellipse at 12% 10%, #c7ddf766 0, transparent 38%),
+    radial-gradient(ellipse at 92% 45%, #d4e8f766 0, transparent 34%),
+    linear-gradient(145deg, #f4f8fc 0%, #eaf2fa 48%, #e2edf7 100%);
+  background-attachment: fixed;
+}
+.workspace-header h1 { margin: 0; }
+.workspace-header p { margin: 6px 0 0; }
+@media (max-width: 480px) { .workspace-header { align-items: flex-start; } .workspace-header h1 { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { .workspace-header { animation: none; } }
