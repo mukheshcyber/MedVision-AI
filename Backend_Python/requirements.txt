@@ -1,0 +1,15 @@
+
+fastapi
+uvicorn
+python-multipart
+pillow
+sqlalchemy
+psycopg[binary]
+reportlab
+python-dotenv
+google-genai
+pydantic
+torch==2.10.0+cpu
+torchvision==0.25.0+cpu
+torchxrayvision
+numpy
